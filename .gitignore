@@ -1,0 +1,31 @@
+# Python / ML
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+pip-wheel-metadata/
+
+# Test / coverage artefacts
+.pytest_cache/
+.coverage
+htmlcov/
+*.lcov
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Data / weights / runs (never commit; regenerate from pinned seeds)
+data/
+weights/
+*.pt
+*.bin
+*.safetensors
+runs/
+wandb/

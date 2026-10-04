@@ -1,0 +1,62 @@
+# PARSEC splits — named partitions, seeds and operating points.
+#
+# Fixed BEFORE any training or measurement (design: "Splits, seeds and thresholds
+# are named in the same commit"). Estimator definitions live in the metrics lane;
+# this file names only the data partitions, their seeds, and the FPR operating
+# points the thesis is evaluated at.
+
+version: 1
+
+# Leakage guard: one human `source_id` fans out to many (model x attack) rows.
+# Splitting by row would leak same-source text across partitions. Always split by
+# GROUP = source_id, stratified by (domain, model), never by row.
+group_key: "source_id"
+stratify_keys: ["domain", "model"]
+
+# Labeled corpus config the primary dose curve is built from.
+primary_corpus_config: "raid"
+
+partitions:
+  # Fractions of distinct source_id groups from raid/train (+ raid/extra for
+  # the non-native control only — extra's code/czech/german domains never enter
+  # the main dose curve, they form the control slice).
+  - name: "fit"
+    fraction: 0.70
+    purpose: "decision-head fitting (frozen-encoder probe + heads)"
+    attacks: ["none", "synonym", "paraphrase"]
+  - name: "calib"
+    fraction: 0.15
+    purpose: "temperature scaling + conformal threshold selection; NEVER refit heads here"
+    attacks: ["none", "synonym", "paraphrase"]
+  - name: "eval"
+    fraction: 0.15
+    purpose: "reporting ECE/Brier/selective-risk at matched FPR; touched once per model"
+    attacks: ["none", "homoglyph", "number", "article_deletion",
+      "insert_paragraphs", "perplexity_misspelling", "upper_lower",
+      "whitespace", "zero_width_space", "synonym", "paraphrase",
+      "alternative_spelling"]
+
+control_slice:
+  name: "nonnative-control"
+  source: "raid/extra rows with domain in [czech, german]"
+  purpose: "non-native-English robustness check, outside the main dose curve"
+
+blind_eval:
+  name: "raid_test-blind"
+  source: "raid_test/test (id+generation only, unlabeled)"
+  purpose: "final blind check; labels absent so no threshold may be tuned here"
+
+# Seeds are part of the protocol. Adding a seed needs a version bump, not a silent edit.
+seeds:
+  group_split: 1337
+  shuffle: 20261004
+  bootstrap: 4242
+  bootstrap_resamples: 1000
+
+# Operating points the thesis is evaluated at. Thresholds are FIT on `calib`
+# (conformal / FPR-targeted), REPORTED on `eval`. Values below are targets,
+# not tuned constants.
+operating_points:
+  fpr_targets: [0.01, 0.05]
+  primary: 0.01
+  note: "selective risk at 1% FPR is the headline number (design: 'selective risk at 1% false-positive rate')"

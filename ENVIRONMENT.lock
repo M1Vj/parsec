@@ -1,0 +1,27 @@
+# PARSEC environment lock (I01-scaffold, 2026-10-04)
+#
+# How this file was produced (no network proxy; direct connection):
+#   env -u HTTPS_PROXY -u HTTP_PROXY -u https_proxy -u http_proxy \
+#     python3 -m pip install --break-system-packages pytest
+# Runtime needs NOTHING beyond this file's [runtime] pins; pytest/pluggy/iniconfig
+# are test-only. Reproduce exactly with:
+#   python3 -m venv .venv && .venv/bin/pip install -r <(grep -v '^#' ENVIRONMENT.lock | grep -v test-only)
+# then: python3 -m pytest
+
+[platform]
+python = "3.14.7"
+os = "darwin-arm64"
+numpy_abi_note = "numpy 2.4.4 wheel for cp314"
+
+[runtime]
+numpy==2.4.4
+
+[test-only]
+pytest==9.1.1
+pluggy==1.6.0
+iniconfig==2.3.0
+packaging==26.0
+
+[install]
+package = "parsec==0.1.0 (local src layout, pip install -e .)"
+requires_python = ">=3.10"

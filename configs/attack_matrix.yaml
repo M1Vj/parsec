@@ -1,0 +1,104 @@
+# PARSEC attack matrix — the paraphrase-dose axis.
+#
+# DESIGN RULE (from the approved design): paraphrase stress is REUSED from the
+# published corpus. No fresh generation is assumed anywhere in this file. The
+# only full-text semantic rewrite native to RAID is its `paraphrase` attack
+# condition, so it anchors the top of the dose axis BY CONSTRUCTION.
+#
+# HONESTY RULE: whether detectors actually degrade monotonically along this axis
+# is an empirical claim for P2 to test, not something this file asserts. Every
+# tier whose relative order was not confirmed carries `order_verified: false`.
+
+ordering_status: "endpoints-only"
+# dose 0 (none) and the paraphrase anchor are fixed by construction;
+# ordering among ALL tier-1 conditions is unverified.
+
+dose_tiers:
+  - tier: 0
+    label: "no-attack control"
+    order_verified: true
+    basis: "observed attack='none' rows (human control arm) via first-rows API"
+  - tier: 1
+    label: "lexical/channel perturbations (published corpus-native splits)"
+    order_verified: false
+    basis: "card-declared attack names; NO confirmed severity order among them — alphabetical below, which implies nothing"
+  - tier: 2
+    label: "full-text semantic rewrite anchor"
+    order_verified: true
+    basis: "the only corpus-native full-text rewrite condition; designated anchor BY CONSTRUCTION, not by measured effect"
+
+# `source` is where each condition's rows already exist. All tier>=1 conditions
+# are published inside RAID itself — that is the reuse the design requires.
+conditions:
+  - name: "none"
+    tier: 0
+    published: true
+    source: "raid/train + raid/extra rows with attack=none (human-written control)"
+    generator: "human"
+    note: "baseline for matched-FPR operating points; never a stress condition"
+
+  # --- tier 1: alphabetical, order unverified (see honesty rule above) ---
+  - name: "alternative_spelling"
+    tier: 1
+    published: true
+    source: "raid corpus-native split"
+    generator: "unverified: see docs/data-card.md"
+  - name: "article_deletion"
+    tier: 1
+    published: true
+    source: "raid corpus-native split"
+    generator: "unverified: see docs/data-card.md"
+  - name: "homoglyph"
+    tier: 1
+    published: true
+    source: "raid corpus-native split"
+    generator: "unverified: see docs/data-card.md"
+  - name: "insert_paragraphs"
+    tier: 1
+    published: true
+    source: "raid corpus-native split"
+    generator: "unverified: see docs/data-card.md"
+  - name: "number"
+    tier: 1
+    published: true
+    source: "raid corpus-native split"
+    generator: "unverified: see docs/data-card.md"
+  - name: "perplexity_misspelling"
+    tier: 1
+    published: true
+    source: "raid corpus-native split"
+    generator: "unverified: see docs/data-card.md"
+  - name: "synonym"
+    tier: 1
+    published: true
+    source: "raid corpus-native split"
+    generator: "unverified: see docs/data-card.md"
+  - name: "upper_lower"
+    tier: 1
+    published: true
+    source: "raid corpus-native split"
+    generator: "unverified: see docs/data-card.md"
+  - name: "whitespace"
+    tier: 1
+    published: true
+    source: "raid corpus-native split"
+    generator: "unverified: see docs/data-card.md"
+  - name: "zero_width_space"
+    tier: 1
+    published: true
+    source: "raid corpus-native split"
+    generator: "unverified: see docs/data-card.md"
+
+  # --- tier 2: the paraphrase anchor ---
+  - name: "paraphrase"
+    tier: 2
+    published: true
+    source: "raid corpus-native split (paper Sec. on adversarial attacks; exact paraphraser checkpoint unverified, see docs/data-card.md)"
+    generator: "corpus-native paraphraser (paper-declared; exact checkpoint unverified, see docs/data-card.md)"
+    note: "PRIMARY stress condition for the PARSEC thesis; dose-response curves are drawn against this anchor"
+
+# Minimum-dose evaluation set: the cheapest grid that still draws a dose curve.
+# Full 11-model x 12-condition inference is a P2 decision, not assumed here.
+primary_grid:
+  attacks: ["none", "synonym", "paraphrase"]
+  note: "synonym = mid-dose lexical probe (tier 1, representative not hardest); swap only with P2 evidence"

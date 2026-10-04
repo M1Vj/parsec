@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "PARSEC: Paraphrase-Resilient, Abstaining, Calibrated decision heads for machine-generated text"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - family-names: Mabansag
+    given-names: Vj
+license: Apache-2.0
+version: 0.1.0
+date-released: 2026-10-04
+repository-code: "https://github.com/M1Vj/parsec"
+keywords:
+  - ai-generated-text-detection
+  - calibration
+  - selective-classification
+  - conformal-prediction
+  - paraphrase-robustness

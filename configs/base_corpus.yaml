@@ -1,0 +1,78 @@
+# PARSEC base corpus — observed record, not a wishlist.
+#
+# Every value under `observed` was fetched 2026-10-04 via the working `nx` route
+# (proxy env unset). Nothing here is inferred from the paper alone. Fields we did
+# NOT observe are marked `unverified`, never filled in.
+#
+# Provenance of each observation lives in docs/data-card.md.
+
+dataset:
+  hf_id: "liamdugan/raid"
+  paper: "https://arxiv.org/abs/2405.07940"          # RAID: A Shared Benchmark for Robust Evaluation of Machine-Generated Text Detectors (ACL 2024)
+  repo: "https://github.com/liamdugan/raid"
+  site: "https://raid-bench.xyz"
+  license: "mit"                                      # observed: HF API cardData.license + tags
+
+pinned_revision:
+  sha: "865cac74188466cb0c3b7574a10204007b57a459"     # observed: HF datasets API, 2026-10-04
+  last_modified: "2024-09-17T20:58:57.000Z"           # observed: HF datasets API
+  created: "2024-09-02T14:44:12.000Z"                 # observed: HF datasets API
+
+observed_via:
+  hf_api: "https://huggingface.co/api/datasets/liamdugan/raid"
+  card: "https://huggingface.co/datasets/liamdugan/raid/resolve/main/README.md"
+  first_rows: "https://datasets-server.huggingface.co/first-rows?dataset=liamdugan%2Fraid&config=<cfg>&split=<split>"
+  fetch_date: "2026-10-04"
+  fetch_route: "nx wrapper (HTTPS_PROXY/HTTP_PROXY unset); plain curl 403s on this machine"
+
+# Config -> splits, exactly as the card's front-matter declares them.
+configs:
+  raid:
+    default: true
+    splits: ["train", "extra"]
+    columns: ["id", "adv_source_id", "source_id", "model", "decoding",
+              "repetition_penalty", "attack", "domain", "title",
+              "prompt", "generation"]                 # observed: first-rows feature list
+  raid_test:
+    splits: ["test"]
+    columns: ["id", "generation"]                    # observed: UNLABELED, 2 cols only
+    note: "test split carries no labels; use for blind.eval only, never for fitting or threshold selection"
+
+# Row counts as reported by datasets-server `size` endpoint (parquet materialisation
+# actually served, NOT the paper's headline document count — the two differ, see docs/data-card.md).
+# Re-verified 2026-10-04 via nx route (endpoint rounds served rows to the hundred).
+served_rows:
+  raid/train: 2270000
+  raid/extra: 2039100
+  raid_test/test: 672000
+served_bytes_parquet:
+  raid/train: 2385984751
+  raid/extra: 1893591562
+  raid_test/test: 617091565
+
+# Declared (card/paper) enumerations. Values observed in first-rows samples are
+# flagged; the rest are card-declared and marked as such.
+models_declared: ["chatgpt", "gpt4", "gpt3", "gpt2", "llama-chat", "mistral",
+                 "mistral-chat", "mpt", "mpt-chat", "cohere", "cohere-chat"]
+models_also_observed: ["human"]                       # rows with model=human, attack=none (the human control arm)
+decoding_declared: ["greedy", "sampling"]
+attacks_declared: ["homoglyph", "number", "article_deletion", "insert_paragraphs",
+                   "perplexity_misspelling", "upper_lower", "whitespace",
+                   "zero_width_space", "synonym", "paraphrase", "alternative_spelling"]
+attacks_also_observed: ["none"]                       # no-attack control value
+domains_train: ["abstracts", "books", "news", "poetry", "recipes", "reddit", "reviews", "wiki"]
+domains_extra_only: ["code", "czech", "german"]   # card-declared ("extra domains include code, czech news, and german news"); czech+german are the non-native-English control
+
+streaming:
+  cache_dir_env: "PARSEC_CACHE"
+  cache_dir_default: "~/.cache/parsec"
+  hard_rules:
+    - "streaming=True always; never download_all, never cache full CSVs locally"
+    - "no single download larger than 50 MB outside an explicit P1 Colab step"
+    - "group by source_id when splitting: one human source fans out to many attacked rows"
+
+smoke:
+  description: "fully synthetic, zero-network miniature of the 11-column schema for CI and pre-Colab checks"
+  seed: 20261004
+  rows_per_cell: 4
+  cells: [["raid", "train", "none"], ["raid", "train", "paraphrase"]]
