@@ -1,0 +1,40 @@
+{
+  "dataset": "liamdugan/raid",
+  "revision": "865cac74188466cb0c3b7574a10204007b57a459",
+  "config": "raid",
+  "attacks": [
+    "none",
+    "synonym",
+    "paraphrase",
+    "homoglyph",
+    "number"
+  ],
+  "per_cell_target": 800,
+  "counts": {
+    "none": 800,
+    "synonym": 800,
+    "paraphrase": 800,
+    "number": 800,
+    "homoglyph": 800
+  },
+  "total": 4000,
+  "slice_sha256": "50f8b6dfaa1810f1fc4e603ccec8ae40c8ee0db56502c7182ba7cd7b0eb666a7",
+  "label_rule": "y=1 iff model != 'human'",
+  "human_rows": 2465,
+  "machine_rows": 1535,
+  "by_attack_model": {
+    "homoglyph||human": 493,
+    "homoglyph||llama-chat": 307,
+    "none||human": 493,
+    "none||llama-chat": 307,
+    "number||human": 493,
+    "number||llama-chat": 307,
+    "paraphrase||human": 493,
+    "paraphrase||llama-chat": 307,
+    "synonym||human": 493,
+    "synonym||llama-chat": 307
+  },
+  "domains": [
+    "abstracts"
+  ]
+}

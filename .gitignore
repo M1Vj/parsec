@@ -1,31 +1,9 @@
-# Python / ML
-__pycache__/
-*.py[cod]
-*.egg-info/
-.eggs/
-build/
-dist/
-.venv/
-venv/
-pip-wheel-metadata/
-
-# Test / coverage artefacts
-.pytest_cache/
-.coverage
-htmlcov/
-*.lcov
-
-# Editors / OS
-.vscode/
-.idea/
-*.swp
+# Generated slices and caches: regenerate, never commit.
+# The committed evidence is results/predictions/*.npz plus the rendered
+# table1.md / summary.json / figures, which are reproducible from them.
+*.parquet
 .DS_Store
 
-# Data / weights / runs (never commit; regenerate from pinned seeds)
-data/
-weights/
-*.pt
-*.bin
-*.safetensors
-runs/
-wandb/
+# Generated experiment slices/caches (regenerate, never commit).
+*.parquet
+.DS_Store

@@ -1,0 +1,4250 @@
+{
+  "calibration_policy": "Temperature, if embedded with logits, was fitted on a held-out calibration split upstream (Guo et al. 2017) and only applied here via calibration.calibrated_proba. Reporting never calls fit_temperature. Plain y_prob files are used as given.",
+  "cells": {
+    "rung0/primary/none/seed1337": {
+      "auprc": 0.39805962214934965,
+      "auroc": 0.5740368027602071,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.2356787092364495,
+        "brier_binned": 0.23838680199861356,
+        "check": 5.551115123125783e-17,
+        "reliability": 0.004685298594460388,
+        "resolution": 0.0038505763718184416,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.00027699363576027636
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          0.41237113402061853,
+          0.3181818181818182
+        ],
+        "bin_hi": [
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667
+        ],
+        "bin_lo": [
+          0.26666666666666666,
+          0.3333333333333333,
+          0.4
+        ],
+        "confidence": [
+          0.32583499091602997,
+          0.37086972300306725,
+          0.41050403973215754
+        ],
+        "counts": [
+          2,
+          97,
+          22
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.5200048843208852,
+          "lo": 0.3076433971956089,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.39805962214934965,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.6739670530315351,
+          "lo": 0.4715478440820361,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.5740368027602071,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.25753248910605586,
+          "lo": 0.2146603389205628,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.2356787092364495,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.12759263514485283,
+          "lo": 0.0,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0053857023291905785,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.4793388429752066,
+          "lo": 0.30578512396694213,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3884297520661157,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.5901639344262295,
+        "coverage": 0.8852459016393442,
+        "mean_set_size": 1.5901639344262295,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.6263026251104818
+      },
+      "ece": 0.0053857023291905785,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.3884297520661157,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.43775242811790066,
+        "tpr": 0.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.4132231404958678,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.4249884286113205,
+        "tpr": 0.0
+      },
+      "risk_at_cov08": 0.3917525773195876,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.3,
+          "target_fpr": 0.01,
+          "tau": 0.43775242811790066,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.410958904109589,
+          "target_fpr": 0.01,
+          "tau": 0.43775242811790066,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.4235294117647059,
+          "target_fpr": 0.01,
+          "tau": 0.43775242811790066,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.3917525773195876,
+          "target_fpr": 0.01,
+          "tau": 0.43775242811790066,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.41284403669724773,
+          "target_fpr": 0.01,
+          "tau": 0.43775242811790066,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.3884297520661157,
+          "target_fpr": 0.01,
+          "tau": 0.43775242811790066,
+          "tpr": 0.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung0/primary/none/seed2026": {
+      "auprc": 0.3335002317969801,
+      "auroc": 0.41417481311098336,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.24255611356064016,
+        "brier_binned": 0.24470763427550646,
+        "check": 2.7755575615628914e-17,
+        "reliability": 0.024159911053986446,
+        "resolution": 0.017004356554451577,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.00023745130986862884
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.5,
+          0.2549019607843137,
+          0.0,
+          0.0
+        ],
+        "bin_hi": [
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333,
+          0.6
+        ],
+        "bin_lo": [
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333
+        ],
+        "confidence": [
+          0.38030101397076943,
+          0.42121507279356807,
+          0.4722425520055246,
+          0.561587022316545
+        ],
+        "counts": [
+          68,
+          51,
+          1,
+          1
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.44009383467806323,
+          "lo": 0.253147068015073,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3335002317969801,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.5184351334873571,
+          "lo": 0.3075508428910536,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.41417481311098336,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.2616051166790025,
+          "lo": 0.22498258025409795,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.24255611356064016,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.22405480087366167,
+          "lo": 0.032669825807922485,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.1317532845686345,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.4793388429752066,
+          "lo": 0.30578512396694213,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3884297520661157,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.6721311475409836,
+        "coverage": 0.819672131147541,
+        "mean_set_size": 1.6721311475409837,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.6126675471595449
+      },
+      "ece": 0.1317532845686345,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.3884297520661157,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.561587023316545,
+        "tpr": 0.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.4132231404958678,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.4639212317475742,
+        "tpr": 0.0
+      },
+      "risk_at_cov08": 0.4020618556701031,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.5,
+          "target_fpr": 0.01,
+          "tau": 0.561587023316545,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.4931506849315068,
+          "target_fpr": 0.01,
+          "tau": 0.561587023316545,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.4470588235294118,
+          "target_fpr": 0.01,
+          "tau": 0.561587023316545,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.4020618556701031,
+          "target_fpr": 0.01,
+          "tau": 0.561587023316545,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.41284403669724773,
+          "target_fpr": 0.01,
+          "tau": 0.561587023316545,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.3884297520661157,
+          "target_fpr": 0.01,
+          "tau": 0.561587023316545,
+          "tpr": 0.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung0/primary/none/seed42": {
+      "auprc": 0.32608448758707,
+      "auroc": 0.41345600920069003,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.24118059461331748,
+        "brier_binned": 0.24023959940091397,
+        "check": 2.7755575615628914e-17,
+        "reliability": 0.007492676482980474,
+        "resolution": 0.00480515685803809,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.00021046829808041547
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.42696629213483145,
+          0.2903225806451613,
+          0.0
+        ],
+        "bin_hi": [
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333
+        ],
+        "bin_lo": [
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667
+        ],
+        "confidence": [
+          0.37851386215429816,
+          0.4136875702446133,
+          0.47527627186188554
+        ],
+        "counts": [
+          89,
+          31,
+          1
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.4258604962515758,
+          "lo": 0.24783123095305648,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.32608448758707,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.5099928248539458,
+          "lo": 0.3098299786635926,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.41345600920069003,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.26187488230285694,
+          "lo": 0.22164925088976287,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.24118059461331748,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.1503980443079614,
+          "lo": 0.0,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.02764890678891441,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.4793388429752066,
+          "lo": 0.30578512396694213,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3884297520661157,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.7704918032786885,
+        "coverage": 0.9016393442622951,
+        "mean_set_size": 1.7704918032786885,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.6246702847110301
+      },
+      "ece": 0.02764890678891441,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.3884297520661157,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.47527627286188556,
+        "tpr": 0.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.4132231404958678,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.4422645261568859,
+        "tpr": 0.0
+      },
+      "risk_at_cov08": 0.422680412371134,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.48333333333333334,
+          "target_fpr": 0.01,
+          "tau": 0.47527627286188556,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.4794520547945205,
+          "target_fpr": 0.01,
+          "tau": 0.47527627286188556,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.4470588235294118,
+          "target_fpr": 0.01,
+          "tau": 0.47527627286188556,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.422680412371134,
+          "target_fpr": 0.01,
+          "tau": 0.47527627286188556,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.43119266055045874,
+          "target_fpr": 0.01,
+          "tau": 0.47527627286188556,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.3884297520661157,
+          "target_fpr": 0.01,
+          "tau": 0.47527627286188556,
+          "tpr": 0.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung0/primary/paraphrase/seed1337": {
+      "auprc": 0.2885999863946775,
+      "auroc": 0.3110983323749281,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.24718451430338925,
+        "brier_binned": 0.24591611282997605,
+        "check": 5.551115123125783e-17,
+        "reliability": 0.04410631720973551,
+        "resolution": 0.035742284155731094,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.0002557023713770767
+      },
+      "calibration_table": {
+        "accuracy": [
+          1.0,
+          0.4787234042553192,
+          0.038461538461538464
+        ],
+        "bin_hi": [
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667
+        ],
+        "bin_lo": [
+          0.26666666666666666,
+          0.3333333333333333,
+          0.4
+        ],
+        "confidence": [
+          0.3326930909587317,
+          0.36994142178364586,
+          0.4197152909646272
+        ],
+        "counts": [
+          1,
+          94,
+          26
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.3739581119703031,
+          "lo": 0.2171647754810104,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.2885999863946775,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.4087165251320654,
+          "lo": 0.22423146473779385,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3110983323749281,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.26994086973806186,
+          "lo": 0.22544161719237127,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.24718451430338925,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.2506520913044199,
+          "lo": 0.07258995763890752,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.1614630943832564,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.4793388429752066,
+          "lo": 0.30578512396694213,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3884297520661157,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.6229508196721312,
+        "coverage": 0.7540983606557377,
+        "mean_set_size": 1.6229508196721312,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.6339031745735619
+      },
+      "ece": 0.1614630943832564,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.3884297520661157,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.45182065386028275,
+        "tpr": 0.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.4132231404958678,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.4370790063827993,
+        "tpr": 0.0
+      },
+      "risk_at_cov08": 0.4845360824742268,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.48333333333333334,
+          "target_fpr": 0.01,
+          "tau": 0.45182065386028275,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.5068493150684932,
+          "target_fpr": 0.01,
+          "tau": 0.45182065386028275,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.5058823529411764,
+          "target_fpr": 0.01,
+          "tau": 0.45182065386028275,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.4845360824742268,
+          "target_fpr": 0.01,
+          "tau": 0.45182065386028275,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.43119266055045874,
+          "target_fpr": 0.01,
+          "tau": 0.45182065386028275,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.3884297520661157,
+          "target_fpr": 0.01,
+          "tau": 0.45182065386028275,
+          "tpr": 0.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung0/primary/paraphrase/seed2026": {
+      "auprc": 0.29416991611876786,
+      "auroc": 0.31929269695227136,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.24932978942232958,
+        "brier_binned": 0.2481630794013165,
+        "check": 8.326672684688674e-17,
+        "reliability": 0.03677410107018933,
+        "resolution": 0.026163101444844492,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.0002197608013812457
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.5396825396825397,
+          0.23636363636363636,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "bin_hi": [
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333,
+          0.6,
+          0.6666666666666666
+        ],
+        "bin_lo": [
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333,
+          0.6
+        ],
+        "confidence": [
+          0.3787145601548783,
+          0.42424348213871815,
+          0.4669479215470592,
+          0.5456069562771144,
+          0.6001078364421989
+        ],
+        "counts": [
+          63,
+          55,
+          1,
+          1,
+          1
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.3823195433971129,
+          "lo": 0.22093540142574492,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.29416991611876786,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.41609982923883926,
+          "lo": 0.22474236185702354,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.31929269695227136,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.26852247167130633,
+          "lo": 0.2313392567348016,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.24932978942232958,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.25481951501566413,
+          "lo": 0.07166465813239171,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.17183041443656533,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.4793388429752066,
+          "lo": 0.30578512396694213,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3884297520661157,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.7377049180327869,
+        "coverage": 0.8524590163934426,
+        "mean_set_size": 1.7377049180327868,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.6235795497194967
+      },
+      "ece": 0.17183041443656533,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.3884297520661157,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.6001078374421989,
+        "tpr": 0.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.4132231404958678,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.4669479215470592,
+        "tpr": 0.0
+      },
+      "risk_at_cov08": 0.4329896907216495,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.5333333333333333,
+          "target_fpr": 0.01,
+          "tau": 0.6001078374421989,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.4794520547945205,
+          "target_fpr": 0.01,
+          "tau": 0.6001078374421989,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.4470588235294118,
+          "target_fpr": 0.01,
+          "tau": 0.6001078374421989,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.4329896907216495,
+          "target_fpr": 0.01,
+          "tau": 0.6001078374421989,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.41284403669724773,
+          "target_fpr": 0.01,
+          "tau": 0.6001078374421989,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.3884297520661157,
+          "target_fpr": 0.01,
+          "tau": 0.6001078374421989,
+          "tpr": 0.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung0/primary/paraphrase/seed42": {
+      "auprc": 0.28674862481520996,
+      "auroc": 0.3053479010925819,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.2473405416110546,
+        "brier_binned": 0.2458298160792899,
+        "check": -2.7755575615628914e-17,
+        "reliability": 0.04052316101186931,
+        "resolution": 0.03224542470855096,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.00023766255113468477
+      },
+      "calibration_table": {
+        "accuracy": [
+          1.0,
+          0.5,
+          0.13157894736842105
+        ],
+        "bin_hi": [
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667
+        ],
+        "bin_lo": [
+          0.26666666666666666,
+          0.3333333333333333,
+          0.4
+        ],
+        "confidence": [
+          0.3302872325254682,
+          0.3751721146257225,
+          0.42072757115459514
+        ],
+        "counts": [
+          1,
+          82,
+          38
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.3716987312063508,
+          "lo": 0.2157025884661309,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.28674862481520996,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.40153166187433653,
+          "lo": 0.2155857058883664,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3053479010925819,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.2680351715198756,
+          "lo": 0.22728274430049547,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.2473405416110546,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.2581114250927454,
+          "lo": 0.07553605808185314,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.17056209861538596,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.4793388429752066,
+          "lo": 0.30578512396694213,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3884297520661157,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.7704918032786885,
+        "coverage": 0.8524590163934426,
+        "mean_set_size": 1.7704918032786885,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.6328088079709837
+      },
+      "ece": 0.17056209861538596,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.3884297520661157,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.46638823726838985,
+        "tpr": 0.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.4132231404958678,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.45783814455085226,
+        "tpr": 0.0
+      },
+      "risk_at_cov08": 0.4742268041237113,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.5,
+          "target_fpr": 0.01,
+          "tau": 0.46638823726838985,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.4931506849315068,
+          "target_fpr": 0.01,
+          "tau": 0.46638823726838985,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.5058823529411764,
+          "target_fpr": 0.01,
+          "tau": 0.46638823726838985,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.4742268041237113,
+          "target_fpr": 0.01,
+          "tau": 0.46638823726838985,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.43119266055045874,
+          "target_fpr": 0.01,
+          "tau": 0.46638823726838985,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.3884297520661157,
+          "target_fpr": 0.01,
+          "tau": 0.46638823726838985,
+          "tpr": 0.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung0/primary/synonym/seed1337": {
+      "auprc": 0.35455331638177096,
+      "auroc": 0.4939620471535364,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.23887911749083254,
+        "brier_binned": 0.24099300848250654,
+        "check": 5.551115123125783e-17,
+        "reliability": 0.009369926152945922,
+        "resolution": 0.005928997446410985,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.0002584983608033335
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.5,
+          0.4318181818181818,
+          0.25806451612903225
+        ],
+        "bin_hi": [
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667
+        ],
+        "bin_lo": [
+          0.26666666666666666,
+          0.3333333333333333,
+          0.4
+        ],
+        "confidence": [
+          0.324435518238214,
+          0.3722883512088725,
+          0.4146676538993784
+        ],
+        "counts": [
+          2,
+          88,
+          31
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.45669030132196153,
+          "lo": 0.2726848567158704,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.35455331638177096,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.5953212095875139,
+          "lo": 0.3936961783040976,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.4939620471535364,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.2606922788179559,
+          "lo": 0.21825303669796206,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.23887911749083254,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.15996094952986079,
+          "lo": 0.0,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.05469643431469666,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.4793388429752066,
+          "lo": 0.30578512396694213,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3884297520661157,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.6557377049180327,
+        "coverage": 0.8524590163934426,
+        "mean_set_size": 1.6557377049180328,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.6244893243852909
+      },
+      "ece": 0.05469643431469666,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.3884297520661157,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.46376294636151705,
+        "tpr": 0.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.4132231404958678,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.4408849471490295,
+        "tpr": 0.0
+      },
+      "risk_at_cov08": 0.44329896907216493,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.38333333333333336,
+          "target_fpr": 0.01,
+          "tau": 0.46376294636151705,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.4246575342465753,
+          "target_fpr": 0.01,
+          "tau": 0.46376294636151705,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.43529411764705883,
+          "target_fpr": 0.01,
+          "tau": 0.46376294636151705,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.44329896907216493,
+          "target_fpr": 0.01,
+          "tau": 0.46376294636151705,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.42201834862385323,
+          "target_fpr": 0.01,
+          "tau": 0.46376294636151705,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.3884297520661157,
+          "target_fpr": 0.01,
+          "tau": 0.46376294636151705,
+          "tpr": 0.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung0/primary/synonym/seed2026": {
+      "auprc": 0.2954531329910692,
+      "auroc": 0.33683151236342723,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.2460281330300153,
+        "brier_binned": 0.24538427984123742,
+        "check": 5.551115123125783e-17,
+        "reliability": 0.03291366420174577,
+        "resolution": 0.025081464136479967,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.00023568031397773795
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          0.5409836065573771,
+          0.24561403508771928,
+          0.0,
+          0.0
+        ],
+        "bin_hi": [
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333,
+          0.6
+        ],
+        "bin_lo": [
+          0.26666666666666666,
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333
+        ],
+        "confidence": [
+          0.32370343861222634,
+          0.37904850570699794,
+          0.42126161595980793,
+          0.47814849625979566,
+          0.5394198139290212
+        ],
+        "counts": [
+          1,
+          61,
+          57,
+          1,
+          1
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.3805054203270344,
+          "lo": 0.22575470101987377,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.2954531329910692,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.43262032443130904,
+          "lo": 0.23815639269406397,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.33683151236342723,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.2652186155501057,
+          "lo": 0.2283830220256109,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.2460281330300153,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.25553702120133365,
+          "lo": 0.06275268895441194,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.1643806622119797,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.4793388429752066,
+          "lo": 0.30578512396694213,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3884297520661157,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.819672131147541,
+        "coverage": 0.9344262295081968,
+        "mean_set_size": 1.819672131147541,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.6247165176630577
+      },
+      "ece": 0.1643806622119797,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.3884297520661157,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.5394198149290211,
+        "tpr": 0.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.4132231404958678,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.4520471775110561,
+        "tpr": 0.0
+      },
+      "risk_at_cov08": 0.4536082474226804,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.5333333333333333,
+          "target_fpr": 0.01,
+          "tau": 0.5394198149290211,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.5068493150684932,
+          "target_fpr": 0.01,
+          "tau": 0.5394198149290211,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.4588235294117647,
+          "target_fpr": 0.01,
+          "tau": 0.5394198149290211,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.4536082474226804,
+          "target_fpr": 0.01,
+          "tau": 0.5394198149290211,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.43119266055045874,
+          "target_fpr": 0.01,
+          "tau": 0.5394198149290211,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.3884297520661157,
+          "target_fpr": 0.01,
+          "tau": 0.5394198149290211,
+          "tpr": 0.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung0/primary/synonym/seed42": {
+      "auprc": 0.30829428049346874,
+      "auroc": 0.3723404255319149,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.24405747096761127,
+        "brier_binned": 0.24263289957905051,
+        "check": 2.7755575615628914e-17,
+        "reliability": 0.01543892835454162,
+        "resolution": 0.010358108551462705,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.00018739086259007744
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.4657534246575342,
+          0.2826086956521739,
+          0.0
+        ],
+        "bin_hi": [
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333
+        ],
+        "bin_lo": [
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667
+        ],
+        "confidence": [
+          0.3803973230527582,
+          0.4161876210178111,
+          0.5076729779542793
+        ],
+        "counts": [
+          73,
+          46,
+          2
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.39964336964259806,
+          "lo": 0.23529750608786063,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.30829428049346874,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.46818132002251656,
+          "lo": 0.271779434610677,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3723404255319149,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.2641222097709579,
+          "lo": 0.22529952102488437,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.24405747096761127,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.1925108501065484,
+          "lo": 0.00839128889180627,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.09002306418716836,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.4793388429752066,
+          "lo": 0.30578512396694213,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3884297520661157,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.819672131147541,
+        "coverage": 0.9016393442622951,
+        "mean_set_size": 1.819672131147541,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.6230073611569238
+      },
+      "ece": 0.09002306418716836,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.3884297520661157,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.5230155564241995,
+        "tpr": 0.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.4132231404958678,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.45064747608405736,
+        "tpr": 0.0
+      },
+      "risk_at_cov08": 0.44329896907216493,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.5333333333333333,
+          "target_fpr": 0.01,
+          "tau": 0.5230155564241995,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.4657534246575342,
+          "target_fpr": 0.01,
+          "tau": 0.5230155564241995,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.47058823529411764,
+          "target_fpr": 0.01,
+          "tau": 0.5230155564241995,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.44329896907216493,
+          "target_fpr": 0.01,
+          "tau": 0.5230155564241995,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.43119266055045874,
+          "target_fpr": 0.01,
+          "tau": 0.5230155564241995,
+          "tpr": 0.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.3884297520661157,
+          "target_fpr": 0.01,
+          "tau": 0.5230155564241995,
+          "tpr": 0.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung1/primary/none/seed1337": {
+      "auprc": 1.0,
+      "auroc": 1.0,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.003051037002831296,
+        "brier_binned": 0.00296207280753074,
+        "check": -3.469446951953614e-17,
+        "reliability": 0.0029620728075307394,
+        "resolution": 0.23755207977597154,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 8.896419530055893e-05
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "bin_hi": [
+          0.06666666666666667,
+          0.13333333333333333,
+          1.0
+        ],
+        "bin_lo": [
+          0.0,
+          0.06666666666666667,
+          0.9333333333333333
+        ],
+        "confidence": [
+          0.055413556978747114,
+          0.08160434568304858,
+          0.9759821881042667
+        ],
+        "counts": [
+          45,
+          29,
+          47
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 0.9999999999999999,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.003597079861231881,
+          "lo": 0.0025567648639045334,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.003051037002831296,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.054079110353617864,
+          "lo": 0.04524366185751026,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.04949564667728506,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.08196721311475409,
+        "coverage": 0.9180327868852459,
+        "mean_set_size": 0.9180327868852459,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.08115563994881092
+      },
+      "ece": 0.04949564667728506,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.0,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.9527518266773943,
+        "tpr": 1.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.024793388429752067,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.11239917127959718,
+        "tpr": 1.0
+      },
+      "risk_at_cov08": 0.0,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9527518266773943,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9527518266773943,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9527518266773943,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9527518266773943,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9527518266773943,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9527518266773943,
+          "tpr": 1.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung1/primary/none/seed2026": {
+      "auprc": 1.0,
+      "auroc": 1.0,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.006780490387463572,
+        "brier_binned": 0.006663053839238883,
+        "check": 3.5561831257524545e-17,
+        "reliability": 0.006663053839238884,
+        "resolution": 0.2375520797759716,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.000117436548224692
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "bin_hi": [
+          0.06666666666666667,
+          0.13333333333333333,
+          0.2,
+          0.9333333333333333,
+          1.0
+        ],
+        "bin_lo": [
+          0.0,
+          0.06666666666666667,
+          0.13333333333333333,
+          0.8666666666666667,
+          0.9333333333333333
+        ],
+        "confidence": [
+          0.0638805798755622,
+          0.0934576728783299,
+          0.16301052800732135,
+          0.9230288749303434,
+          0.9475867748877622
+        ],
+        "counts": [
+          2,
+          71,
+          1,
+          7,
+          40
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 0.9999999999999999,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.007520444072920035,
+          "lo": 0.006106290930433647,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.006780490387463572,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.08325095506522326,
+          "lo": 0.07488107315785089,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.07902143257931386,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.13114754098360656,
+        "coverage": 0.8688524590163934,
+        "mean_set_size": 0.8688524590163934,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.10604670254902038
+      },
+      "ece": 0.07902143257931386,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.0,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.8887365407239511,
+        "tpr": 1.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.024793388429752067,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.12091530358120904,
+        "tpr": 1.0
+      },
+      "risk_at_cov08": 0.0,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8887365407239511,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8887365407239511,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8887365407239511,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8887365407239511,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8887365407239511,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8887365407239511,
+          "tpr": 1.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung1/primary/none/seed42": {
+      "auprc": 1.0,
+      "auroc": 1.0,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.00044411877365957837,
+        "brier_binned": 0.00039581906880128086,
+        "check": -3.6591823321385775e-17,
+        "reliability": 0.0003958190688012808,
+        "resolution": 0.23755207977597154,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 4.8299704858296966e-05
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          1.0
+        ],
+        "bin_hi": [
+          0.06666666666666667,
+          1.0
+        ],
+        "bin_lo": [
+          0.0,
+          0.9333333333333333
+        ],
+        "confidence": [
+          0.02340849780050649,
+          0.9874987384479095
+        ],
+        "counts": [
+          74,
+          47
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 0.9999999999999999,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.0005213117134588884,
+          "lo": 0.00037527656726460624,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.00044411877365957837,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.02082476625502269,
+          "lo": 0.017623739337275925,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.019171802728807728,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.08196721311475409,
+        "coverage": 0.9180327868852459,
+        "mean_set_size": 0.9180327868852459,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.03076965168936152
+      },
+      "ece": 0.019171802728807728,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.0,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.9482340084386915,
+        "tpr": 1.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.024793388429752067,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.037336553592931185,
+        "tpr": 1.0
+      },
+      "risk_at_cov08": 0.0,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9482340084386915,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9482340084386915,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9482340084386915,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9482340084386915,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9482340084386915,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.9482340084386915,
+          "tpr": 1.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung1/primary/paraphrase/seed1337": {
+      "auprc": 0.9106414515649001,
+      "auroc": 0.9541403105232893,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.20007183080807664,
+        "brier_binned": 0.2025850579953243,
+        "check": 8.326672684688674e-17,
+        "reliability": 0.11767677858387358,
+        "resolution": 0.1526438003645209,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.0002461783043824032
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.6666666666666666,
+          0.4444444444444444,
+          0.8604651162790697
+        ],
+        "bin_hi": [
+          0.13333333333333333,
+          0.2,
+          0.26666666666666666,
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333,
+          0.6,
+          0.6666666666666666,
+          0.7333333333333333,
+          0.8,
+          0.8666666666666667,
+          0.9333333333333333,
+          1.0
+        ],
+        "bin_lo": [
+          0.06666666666666667,
+          0.13333333333333333,
+          0.2,
+          0.26666666666666666,
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333,
+          0.6,
+          0.6666666666666666,
+          0.7333333333333333,
+          0.8,
+          0.8666666666666667,
+          0.9333333333333333
+        ],
+        "confidence": [
+          0.10472506922490953,
+          0.16362300905338975,
+          0.2366589201297149,
+          0.2996786298932981,
+          0.3719600610220358,
+          0.4487128958669173,
+          0.4832172662570204,
+          0.5581562314861803,
+          0.6379641462197366,
+          0.7251217739400095,
+          0.7692925792113379,
+          0.8197399128073375,
+          0.9044850556226629,
+          0.958211411727352
+        ],
+        "counts": [
+          4,
+          6,
+          12,
+          10,
+          7,
+          4,
+          1,
+          3,
+          3,
+          2,
+          5,
+          3,
+          18,
+          43
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.9776031466610087,
+          "lo": 0.8238106033042706,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.9106414515649001,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.9841589908072444,
+          "lo": 0.9155469124961821,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.9541403105232893,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.25273123026534733,
+          "lo": 0.1490495699880316,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.20007183080807664,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.336700010677552,
+          "lo": 0.2085759927949313,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.26899212560162267,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.38016528925619836,
+          "lo": 0.08264462809917356,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.30578512396694213,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.7857142857142857,
+          "lo": 0.10868096357226792,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.2127659574468085,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.47540983606557374,
+        "coverage": 0.8688524590163934,
+        "mean_set_size": 1.4754098360655739,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.8750504436126479
+      },
+      "ece": 0.26899212560162267,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.30578512396694213,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.9661720563269781,
+        "tpr": 0.2127659574468085
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.12396694214876033,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.9405079775629737,
+        "tpr": 0.7446808510638298
+      },
+      "risk_at_cov08": 0.38144329896907214,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.5833333333333334,
+          "target_fpr": 0.01,
+          "tau": 0.9661720563269781,
+          "tpr": 0.2222222222222222
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.5068493150684932,
+          "target_fpr": 0.01,
+          "tau": 0.9661720563269781,
+          "tpr": 0.2127659574468085
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.43529411764705883,
+          "target_fpr": 0.01,
+          "tau": 0.9661720563269781,
+          "tpr": 0.2127659574468085
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.38144329896907214,
+          "target_fpr": 0.01,
+          "tau": 0.9661720563269781,
+          "tpr": 0.2127659574468085
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.3394495412844037,
+          "target_fpr": 0.01,
+          "tau": 0.9661720563269781,
+          "tpr": 0.2127659574468085
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.30578512396694213,
+          "target_fpr": 0.01,
+          "tau": 0.9661720563269781,
+          "tpr": 0.2127659574468085
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung1/primary/paraphrase/seed2026": {
+      "auprc": 0.9619365714850632,
+      "auroc": 0.9726854514088557,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.2336094167964528,
+        "brier_binned": 0.2361697775953405,
+        "check": 5.551115123125783e-17,
+        "reliability": 0.1496224865025948,
+        "resolution": 0.15100478868322592,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.00017048185338973664
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.25,
+          0.4722222222222222,
+          1.0
+        ],
+        "bin_hi": [
+          0.13333333333333333,
+          0.2,
+          0.26666666666666666,
+          0.3333333333333333,
+          0.4666666666666667,
+          0.5333333333333333,
+          0.6,
+          0.6666666666666666,
+          0.7333333333333333,
+          0.8,
+          0.8666666666666667,
+          0.9333333333333333,
+          1.0
+        ],
+        "bin_lo": [
+          0.06666666666666667,
+          0.13333333333333333,
+          0.2,
+          0.26666666666666666,
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333,
+          0.6,
+          0.6666666666666666,
+          0.7333333333333333,
+          0.8,
+          0.8666666666666667,
+          0.9333333333333333
+        ],
+        "confidence": [
+          0.099511376534649,
+          0.16306732313026515,
+          0.22962251044604173,
+          0.30053662824930627,
+          0.42480753150510514,
+          0.502961852292811,
+          0.5908543586775117,
+          0.61526867594851,
+          0.6838132841420466,
+          0.7830393205052,
+          0.8510825129302069,
+          0.9110685780871697,
+          0.942990517211749
+        ],
+        "counts": [
+          7,
+          7,
+          13,
+          4,
+          4,
+          2,
+          3,
+          2,
+          3,
+          4,
+          8,
+          36,
+          28
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.988452746372818,
+          "lo": 0.9165474224883596,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.9619365714850632,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.9917360612524042,
+          "lo": 0.9448038920955587,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.9726854514088557,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.28937472530217123,
+          "lo": 0.17800838135641697,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.2336094167964528,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.3854956076561815,
+          "lo": 0.2563786068008719,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.3196313627400445,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.18181818181818182,
+          "lo": 0.049586776859504134,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.12396694214876033,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.88,
+          "lo": 0.5434782608695652,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.6808510638297872,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.4426229508196721,
+        "coverage": 0.8360655737704918,
+        "mean_set_size": 1.4426229508196722,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.8909424657373386
+      },
+      "ece": 0.3196313627400445,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.12396694214876033,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.9278351270866987,
+        "tpr": 0.6808510638297872
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.09090909090909091,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.9167585053066882,
+        "tpr": 0.8297872340425532
+      },
+      "risk_at_cov08": 0.15463917525773196,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.21666666666666667,
+          "target_fpr": 0.01,
+          "tau": 0.9278351270866987,
+          "tpr": 0.7111111111111111
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.1917808219178082,
+          "target_fpr": 0.01,
+          "tau": 0.9278351270866987,
+          "tpr": 0.6956521739130435
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.17647058823529413,
+          "target_fpr": 0.01,
+          "tau": 0.9278351270866987,
+          "tpr": 0.6808510638297872
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.15463917525773196,
+          "target_fpr": 0.01,
+          "tau": 0.9278351270866987,
+          "tpr": 0.6808510638297872
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.13761467889908258,
+          "target_fpr": 0.01,
+          "tau": 0.9278351270866987,
+          "tpr": 0.6808510638297872
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.12396694214876033,
+          "target_fpr": 0.01,
+          "tau": 0.9278351270866987,
+          "tpr": 0.6808510638297872
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung1/primary/paraphrase/seed42": {
+      "auprc": 0.9443125753994696,
+      "auroc": 0.9623346751006325,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.14656636158639702,
+        "brier_binned": 0.14785827702685947,
+        "check": 2.7755575615628914e-17,
+        "reliability": 0.07195697148128512,
+        "resolution": 0.16165077423039725,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.00023780066095620283
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          0.0,
+          0.3333333333333333,
+          0.0,
+          0.2,
+          0.5,
+          0.8695652173913043
+        ],
+        "bin_hi": [
+          0.06666666666666667,
+          0.13333333333333333,
+          0.2,
+          0.26666666666666666,
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333,
+          0.6,
+          0.6666666666666666,
+          0.7333333333333333,
+          0.8,
+          0.8666666666666667,
+          0.9333333333333333,
+          1.0
+        ],
+        "bin_lo": [
+          0.0,
+          0.06666666666666667,
+          0.13333333333333333,
+          0.2,
+          0.26666666666666666,
+          0.3333333333333333,
+          0.4,
+          0.4666666666666667,
+          0.5333333333333333,
+          0.6,
+          0.6666666666666666,
+          0.7333333333333333,
+          0.8,
+          0.8666666666666667,
+          0.9333333333333333
+        ],
+        "confidence": [
+          0.045247085210885454,
+          0.0884476975779367,
+          0.17277453425830286,
+          0.2180528645358167,
+          0.3030998812531458,
+          0.3428019155825053,
+          0.4351792444944212,
+          0.5005616609977657,
+          0.5572644324870143,
+          0.6422484690022677,
+          0.6985238125651997,
+          0.767025911462281,
+          0.836960225110946,
+          0.9029279230171279,
+          0.967631628689822
+        ],
+        "counts": [
+          23,
+          14,
+          4,
+          3,
+          2,
+          2,
+          1,
+          2,
+          2,
+          3,
+          3,
+          3,
+          5,
+          8,
+          46
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 0.9793264686443098,
+          "lo": 0.8909398435463524,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.9443125753994696,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 0.9853479177604987,
+          "lo": 0.9297013459989258,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.9623346751006325,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.19773510545813858,
+          "lo": 0.0993653125416159,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.14656636158639702,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.24126777868698782,
+          "lo": 0.1202116126060146,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.1748255631740788,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.2231404958677686,
+          "lo": 0.08264462809917356,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.15702479338842976,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.7959183673469388,
+          "lo": 0.4482296798029557,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.5957446808510638,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.18032786885245902,
+        "coverage": 0.8688524590163934,
+        "mean_set_size": 1.180327868852459,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.8037837337287416
+      },
+      "ece": 0.1748255631740788,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.15702479338842976,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.9672314056750204,
+        "tpr": 0.5957446808510638
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.10743801652892562,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.9457878506978412,
+        "tpr": 0.7872340425531915
+      },
+      "risk_at_cov08": 0.17525773195876287,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.15,
+          "target_fpr": 0.01,
+          "tau": 0.9672314056750204,
+          "tpr": 0.7567567567567568
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.1643835616438356,
+          "target_fpr": 0.01,
+          "tau": 0.9672314056750204,
+          "tpr": 0.7
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.16470588235294117,
+          "target_fpr": 0.01,
+          "tau": 0.9672314056750204,
+          "tpr": 0.6666666666666666
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.17525773195876287,
+          "target_fpr": 0.01,
+          "tau": 0.9672314056750204,
+          "tpr": 0.6222222222222222
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.1651376146788991,
+          "target_fpr": 0.01,
+          "tau": 0.9672314056750204,
+          "tpr": 0.6086956521739131
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.15702479338842976,
+          "target_fpr": 0.01,
+          "tau": 0.9672314056750204,
+          "tpr": 0.5957446808510638
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung1/primary/synonym/seed1337": {
+      "auprc": 1.0,
+      "auroc": 1.0,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.003308643002507051,
+        "brier_binned": 0.00323174208280387,
+        "check": -1.474514954580286e-17,
+        "reliability": 0.0032317420828038707,
+        "resolution": 0.23755207977597154,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 7.690091970318325e-05
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "bin_hi": [
+          0.06666666666666667,
+          0.13333333333333333,
+          0.9333333333333333,
+          1.0
+        ],
+        "bin_lo": [
+          0.0,
+          0.06666666666666667,
+          0.8666666666666667,
+          0.9333333333333333
+        ],
+        "confidence": [
+          0.056567799955408955,
+          0.08075143902186697,
+          0.9075289531383928,
+          0.9738053888420476
+        ],
+        "counts": [
+          42,
+          32,
+          2,
+          45
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 0.9999999999999999,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.0038416910432712303,
+          "lo": 0.002818205243427223,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.003308643002507051,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.05680997926857606,
+          "lo": 0.04793793742762711,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.05226110117899167,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.13114754098360656,
+        "coverage": 0.8688524590163934,
+        "mean_set_size": 0.8688524590163934,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.08135311297692527
+      },
+      "ece": 0.05226110117899167,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.0,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.8979261783426874,
+        "tpr": 1.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.024793388429752067,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.09995994404098257,
+        "tpr": 1.0
+      },
+      "risk_at_cov08": 0.0,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8979261783426874,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8979261783426874,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8979261783426874,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8979261783426874,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8979261783426874,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8979261783426874,
+          "tpr": 1.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung1/primary/synonym/seed2026": {
+      "auprc": 1.0,
+      "auroc": 0.9999999999999999,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.007259005601865879,
+        "brier_binned": 0.007143863214421137,
+        "check": -1.0408340855860843e-17,
+        "reliability": 0.007143863214421137,
+        "resolution": 0.23755207977597156,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 0.00011514238744473579
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "bin_hi": [
+          0.06666666666666667,
+          0.13333333333333333,
+          0.2,
+          0.8666666666666667,
+          0.9333333333333333,
+          1.0
+        ],
+        "bin_lo": [
+          0.0,
+          0.06666666666666667,
+          0.13333333333333333,
+          0.8,
+          0.8666666666666667,
+          0.9333333333333333
+        ],
+        "confidence": [
+          0.0638422866772023,
+          0.09469207898609011,
+          0.1348998975823692,
+          0.8235408549473098,
+          0.9190576403516543,
+          0.9451471023981247
+        ],
+        "counts": [
+          2,
+          71,
+          1,
+          1,
+          9,
+          37
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 0.9999999999999999,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.9999999999999999,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.008024838016386595,
+          "lo": 0.006522955540424755,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.007259005601865879,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.08610717108372472,
+          "lo": 0.07771984132749078,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.08198528654633355,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.11475409836065574,
+        "coverage": 0.8852459016393442,
+        "mean_set_size": 0.8852459016393442,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.10879277306155866
+      },
+      "ece": 0.08198528654633355,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.0,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.8235408549473098,
+        "tpr": 1.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.024793388429752067,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.12106035390340746,
+        "tpr": 1.0
+      },
+      "risk_at_cov08": 0.0,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8235408549473098,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8235408549473098,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8235408549473098,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8235408549473098,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8235408549473098,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8235408549473098,
+          "tpr": 1.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    },
+    "rung1/primary/synonym/seed42": {
+      "auprc": 1.0,
+      "auroc": 1.0,
+      "base_rate": 0.3884297520661157,
+      "brier": {
+        "brier": 0.0007908387985883907,
+        "brier_binned": 0.0007379551345933604,
+        "check": -1.6154612370034016e-17,
+        "reliability": 0.0007379551345933604,
+        "resolution": 0.23755207977597154,
+        "uncertainty": 0.23755207977597156,
+        "within_bin": 5.288366399503324e-05
+      },
+      "calibration_table": {
+        "accuracy": [
+          0.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "bin_hi": [
+          0.06666666666666667,
+          0.8666666666666667,
+          0.9333333333333333,
+          1.0
+        ],
+        "bin_lo": [
+          0.0,
+          0.8,
+          0.8666666666666667,
+          0.9333333333333333
+        ],
+        "confidence": [
+          0.023154275392116407,
+          0.8499582089436514,
+          0.8772905461572021,
+          0.983636417494334
+        ],
+        "counts": [
+          74,
+          1,
+          1,
+          45
+        ]
+      },
+      "ci": {
+        "auprc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "auprc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "auroc": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 0.9999999999999999,
+          "metric": "auroc",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "brier": {
+          "alpha": 0.05,
+          "hi": 0.0013031037415786471,
+          "lo": 0.0004517032236259501,
+          "metric": "brier",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0007908387985883907,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "ece": {
+          "alpha": 0.05,
+          "hi": 0.02602347223959699,
+          "lo": 0.01979938843567345,
+          "metric": "ece",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.022500238319592834,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "risk_at_fpr": {
+          "alpha": 0.05,
+          "hi": 0.0,
+          "lo": 0.0,
+          "metric": "risk_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 0.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        },
+        "tpr_at_fpr": {
+          "alpha": 0.05,
+          "hi": 1.0,
+          "lo": 1.0,
+          "metric": "tpr_at_fpr",
+          "n_resamples": 2000,
+          "n_usable": 2000,
+          "point": 1.0,
+          "seed": 0,
+          "status": "ok",
+          "target_fpr": 0.01
+        }
+      },
+      "conformal": {
+        "abstention_rate": 0.09836065573770492,
+        "coverage": 0.9016393442622951,
+        "mean_set_size": 0.9016393442622951,
+        "n_cal": 60,
+        "n_test": 61,
+        "status": "ok",
+        "tau": 0.031575945711987075
+      },
+      "ece": 0.022500238319592834,
+      "n": 121,
+      "n_pos": 47,
+      "op_primary": {
+        "coverage": 1.0,
+        "fpr": 0.0,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.0,
+        "status": "ok",
+        "target_fpr": 0.01,
+        "tau": 0.8499582089436514,
+        "tpr": 1.0
+      },
+      "op_secondary": {
+        "coverage": 1.0,
+        "fpr": 0.04054054054054054,
+        "n_retained": 121,
+        "n_total": 121,
+        "risk": 0.024793388429752067,
+        "status": "ok",
+        "target_fpr": 0.05,
+        "tau": 0.03450391573083279,
+        "tpr": 1.0
+      },
+      "risk_at_cov08": 0.0,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.49586776859504134,
+          "fpr": 0.0,
+          "n_retained": 60,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8499582089436514,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.6033057851239669,
+          "fpr": 0.0,
+          "n_retained": 73,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8499582089436514,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.7024793388429752,
+          "fpr": 0.0,
+          "n_retained": 85,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8499582089436514,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.8016528925619835,
+          "fpr": 0.0,
+          "n_retained": 97,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8499582089436514,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 0.9008264462809917,
+          "fpr": 0.0,
+          "n_retained": 109,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8499582089436514,
+          "tpr": 1.0
+        },
+        {
+          "coverage": 1.0,
+          "fpr": 0.0,
+          "n_retained": 121,
+          "n_total": 121,
+          "risk": 0.0,
+          "target_fpr": 0.01,
+          "tau": 0.8499582089436514,
+          "tpr": 1.0
+        }
+      ],
+      "risk_coverage_status": "ok"
+    }
+  },
+  "conformal_method": "Within-cell 50/50 split by seeded shuffle (seed 11), threshold from the calibration half with the finite-sample correction at alpha=0.1; abstention iff |C(x)| != 1, measured on the test half.",
+  "contract": "parsec-report-v1",
+  "figures": {
+    "calibration_reliability": {
+      "cell": "rung0/primary/none/seed42",
+      "path": "figures/calibration_reliability.png"
+    },
+    "selective_risk_curve": {
+      "attacks": [
+        "none",
+        "paraphrase",
+        "synonym"
+      ],
+      "group": "rung0/primary",
+      "path": "figures/selective_risk_curve.png"
+    }
+  },
+  "inputs": [
+    {
+      "calibrated": true,
+      "file": "rung0__primary__none__seed42.npz",
+      "key": "rung0/primary/none/seed42",
+      "n": 121,
+      "sha256": "0159b0d8afae28fe1182c3d380f68dbc2d5f986684bce2b11ae73d9e1cec391d",
+      "temperature": 3.418948053158709
+    },
+    {
+      "calibrated": true,
+      "file": "rung0__primary__none__seed1337.npz",
+      "key": "rung0/primary/none/seed1337",
+      "n": 121,
+      "sha256": "5464c7e3cbc5db042a88424f9afc3a6478dc2825882d20777b70c13201217cf4",
+      "temperature": 3.5444734382672665
+    },
+    {
+      "calibrated": true,
+      "file": "rung0__primary__none__seed2026.npz",
+      "key": "rung0/primary/none/seed2026",
+      "n": 121,
+      "sha256": "21e6ccec2cd716a4fd68eee497fcd50428e927f71b0642c7d1ab345b1e32317c",
+      "temperature": 3.9679257671417063
+    },
+    {
+      "calibrated": true,
+      "file": "rung0__primary__paraphrase__seed42.npz",
+      "key": "rung0/primary/paraphrase/seed42",
+      "n": 121,
+      "sha256": "9c582e87618e777cdf70c9f4a3781aa73d7bd1a0fe3ef8da9624efeb809403d6",
+      "temperature": 3.418948053158709
+    },
+    {
+      "calibrated": true,
+      "file": "rung0__primary__paraphrase__seed1337.npz",
+      "key": "rung0/primary/paraphrase/seed1337",
+      "n": 121,
+      "sha256": "e535c4e9b1cf46e5e35cc54d23b48e476371958ec7a673bfcf30fd0989330210",
+      "temperature": 3.5444734382672665
+    },
+    {
+      "calibrated": true,
+      "file": "rung0__primary__paraphrase__seed2026.npz",
+      "key": "rung0/primary/paraphrase/seed2026",
+      "n": 121,
+      "sha256": "760690cc89e893f01658275e7ae8d22aa08245d008f8e5bf2cc8df5226e5e12a",
+      "temperature": 3.9679257671417063
+    },
+    {
+      "calibrated": true,
+      "file": "rung0__primary__synonym__seed42.npz",
+      "key": "rung0/primary/synonym/seed42",
+      "n": 121,
+      "sha256": "cbf36026600182aac586d1c3e7270ed2502b5d8272535712c174e235a29cc165",
+      "temperature": 3.418948053158709
+    },
+    {
+      "calibrated": true,
+      "file": "rung0__primary__synonym__seed1337.npz",
+      "key": "rung0/primary/synonym/seed1337",
+      "n": 121,
+      "sha256": "9b203d9822a1325d1eea61ec8b074a8db4d0ce13f86616e30edd5a9296f692d3",
+      "temperature": 3.5444734382672665
+    },
+    {
+      "calibrated": true,
+      "file": "rung0__primary__synonym__seed2026.npz",
+      "key": "rung0/primary/synonym/seed2026",
+      "n": 121,
+      "sha256": "a43064738db8b2bf7a5d01ff926ac8ef02e5e7396b44cd2140417880d5337e4f",
+      "temperature": 3.9679257671417063
+    },
+    {
+      "calibrated": true,
+      "file": "rung1__primary__none__seed42.npz",
+      "key": "rung1/primary/none/seed42",
+      "n": 121,
+      "sha256": "5a42aeded1d2a2f1d6ee39123a794fba00808d8351cb5857a65a35a86024e696",
+      "temperature": 3.3650621460441372
+    },
+    {
+      "calibrated": true,
+      "file": "rung1__primary__none__seed1337.npz",
+      "key": "rung1/primary/none/seed1337",
+      "n": 121,
+      "sha256": "a89c639d05030bb501e922d1870196398b21e33be075ad73bfbb42691b995e79",
+      "temperature": 3.6917654940677895
+    },
+    {
+      "calibrated": true,
+      "file": "rung1__primary__none__seed2026.npz",
+      "key": "rung1/primary/none/seed2026",
+      "n": 121,
+      "sha256": "b5008de4fd8da46f3f27c00587179c5796fa0ef317566c85276293065d50768d",
+      "temperature": 5.728063953102606
+    },
+    {
+      "calibrated": true,
+      "file": "rung1__primary__paraphrase__seed42.npz",
+      "key": "rung1/primary/paraphrase/seed42",
+      "n": 121,
+      "sha256": "66f117c6143a2c6e9a59ced6ee2b4c8adba4e69b209fd73168fcd0b15599e35f",
+      "temperature": 3.3650621460441372
+    },
+    {
+      "calibrated": true,
+      "file": "rung1__primary__paraphrase__seed1337.npz",
+      "key": "rung1/primary/paraphrase/seed1337",
+      "n": 121,
+      "sha256": "813bbe5c1378755f2477a7ab144ca021d63db61f73d7ac9073d6f516f1cb7fbf",
+      "temperature": 3.6917654940677895
+    },
+    {
+      "calibrated": true,
+      "file": "rung1__primary__paraphrase__seed2026.npz",
+      "key": "rung1/primary/paraphrase/seed2026",
+      "n": 121,
+      "sha256": "94c49b725d39005cce328ec770abad6e4de3f3b23ffb79f698f939388ea17838",
+      "temperature": 5.728063953102606
+    },
+    {
+      "calibrated": true,
+      "file": "rung1__primary__synonym__seed42.npz",
+      "key": "rung1/primary/synonym/seed42",
+      "n": 121,
+      "sha256": "95bce5847f52d4cecf1a72f27c89b52624ca0fb75108003021d7f0892e2b8090",
+      "temperature": 3.3650621460441372
+    },
+    {
+      "calibrated": true,
+      "file": "rung1__primary__synonym__seed1337.npz",
+      "key": "rung1/primary/synonym/seed1337",
+      "n": 121,
+      "sha256": "bbdd3f27af34569ef96de42195c61b4420055d530d68cf667c5faab3929d06dd",
+      "temperature": 3.6917654940677895
+    },
+    {
+      "calibrated": true,
+      "file": "rung1__primary__synonym__seed2026.npz",
+      "key": "rung1/primary/synonym/seed2026",
+      "n": 121,
+      "sha256": "421a9c97713375e001d4e5fdbb192468615b3b3a53d77c2d9416279f34e521d9",
+      "temperature": 5.728063953102606
+    }
+  ],
+  "missing_cells": [],
+  "notes": "not_run = no prediction file for that cell, no number claimed. n/a = predictions exist but the metric is undefined there; see per-cell status fields.",
+  "params": {
+    "bin_strategy": "equal-width",
+    "bootstrap_alpha": 0.05,
+    "bootstrap_resamples": 2000,
+    "bootstrap_seed": 0,
+    "conformal_alpha": 0.1,
+    "conformal_seed": 11,
+    "fpr_primary": 0.01,
+    "fpr_secondary": 0.05,
+    "n_bins": 15,
+    "risk_coverages": [
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0
+    ]
+  },
+  "versions": {
+    "figure_backend": "stdlib",
+    "git_sha": "1b2385cebcd1b6c170de542d79b35bd9cdb177c3",
+    "numpy": "2.4.4",
+    "parsec": "0.1.0",
+    "python": "3.14.7"
+  }
+}

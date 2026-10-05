@@ -1,71 +1,97 @@
 # PARSEC — Paraphrase-Resilient, Abstaining, Calibrated decision heads for machine-generated text
 
-Thesis in one sentence: the detection literature reports accuracy and AUROC,
-which hides the only two properties that decide whether a detector is safe to
-deploy — whether its probabilities mean anything and whether it knows when to
-shut up. PARSEC measures those two properties under paraphrase attack, at
-matched false-positive rate, on an open corpus, with an open (Apache-2.0)
-System-One-style decision head that can abstain.
+**One sentence:** detection papers report accuracy and AUROC, which hide the only
+two properties that decide whether a detector is safe to deploy — whether its
+probabilities mean anything, and whether it knows when to abstain. PARSEC
+measures both under paraphrase attack, at a matched false-positive rate, on an
+open corpus, with an open (Apache-2.0) decision head that can abstain.
 
-This repository currently holds the **measurement library, test suite, and
-pre-registration**. The headline contribution is the measurement, not the
-weights: everything upstream of the stress finding is instrumentation.
+## The question
 
-## What lives here (lane I01)
+How much paraphrase stress does a calibrated, abstaining decision head absorb
+before **selective risk at 1% false-positive rate** collapses — and does the
+abstention mechanism degrade more slowly than point accuracy?
+(Full protocol: `PREREGISTRATION.md`, pre-registered 2026-10-04 before any result.)
+
+## What was measured
+
+- **Corpus:** 4000-row streamed slice of `liamdugan/raid` (MIT, pinned revision
+  `865cac74188466cb0c3b7574a10204007b57a459`), 5 conditions × 800 rows,
+  group-aware split by `source_id` (seed 1337): fit 2750 / calib 660 / eval 590.
+  Details: `docs/data-card.md`; card for the slice: `docs/cards/dataset-card.md`.
+- **Heads:** (B) fine-tuned `answerdotai/ModernBERT-base` binary head (3 epochs,
+  seeds 42/1337/2026); (A) `jaredpalmer/kev-0.8b` zero-shot (3 wordings, no
+  fitting). Card: `docs/cards/model-card.md`.
+- **Estimators (exact, pre-registered):** debiased ECE (B=15) + Brier with Murphy
+  decomposition + selective risk/coverage at fixed 1% (primary) and 5% FPR +
+  split-conformal abstention (alpha 0.1) + temperature scaling fitted on calib
+  only + bootstrap CIs on every number. Code: `src/parsec/`.
+- **Headlines (temperature-scaled eval; full record `docs/RESULTS.md`):**
+  mbert — ECE 0.0255/0.0681/0.0043, Brier 0.0140/0.0321/0.0009, risk@1%FPR 0.0051
+  with TPR 1.0, conformal coverage 0.90–0.92; calibration degrades under
+  paraphrase (ECE 0.02–0.23 vs ~0.003 clean) while risk stays ≤0.017.
+  kev zero-shot — no signal (AUROC 0.40–0.49, TPR@1%FPR 0.0): a clean negative
+  for zero-shot transfer, not evidence about fitted kev (not attempted).
+
+## Why it is trustworthy
+
+1. **Pre-registered:** question, estimators, seeds, tests, FPR points, and
+   pass/fail gates were fixed in `PREREGISTRATION.md` before results existed;
+   deviations (bootstrap 1000/seed-4242 vs 2000/seed-0; partition seed 1337 vs 7;
+   train batch 16 vs 64 on T4 OOM) are recorded in `docs/RESULTS.md`, not hidden.
+2. **Every number regenerates** from fixed seeds via the committed estimators
+   (`configs/splits.yaml`, `experiments/compute_metrics.py`); Murphy identity
+   holds to ≤4e-18 in all 72 cells (`results/by_cell.json`).
+3. **Uncertainty on everything:** 95% bootstrap CIs accompany every headline; the
+   paraphrase-vs-clean risk tests include 0 at n≈118/attack and are reported as
+   underpowered, not as wins.
+4. **Scoped contribution:** exactly one compositional sentence is claimed —
+   against the 37-record index in `docs/prior-art.md`, no index record combines
+   ECE/Brier with abstention at matched 1% FPR under paraphrase on an open corpus
+   with an open head. Two broader framings were reviewed and are explicitly
+   rejected in `docs/novelty-claim.md`; they appear nowhere in this repo's prose.
+5. **Negative results kept:** the kev rung's failure and the unbuilt non-native
+   control slice are in the record (`docs/RESULTS.md` §6/§2), not trimmed.
+
+## What the result does NOT show
+
+- No accuracy/AUROC superiority over any leaderboard; no deployability proof.
+- Nothing about closed generators, non-English text (control slice not built —
+  the fairness gap is the main ethical limit), or domains outside English abstracts.
+- No transfer claim across encoders (re-fit per encoder); no watermarking,
+  provenance, router, or fingerprinting claim; no fairness/demographic claim.
+  (Binding list: `PREREGISTRATION.md` §6.)
+
+## Layout
 
 | Path | Contents |
 |---|---|
-| `src/parsec/metrics.py` | debiased ECE, Brier + Murphy decomposition, selective risk/coverage at fixed FPR, risk-coverage curves, AUPRC/AUROC |
-| `src/parsec/calibration.py` | temperature scaling fitted on a held-out split (Guo et al. 2017) |
-| `src/parsec/conformal.py` | split-conformal prediction sets with finite-sample coverage guarantee |
-| `src/parsec/bootstrap.py` | percentile bootstrap CIs (`n_resamples=2000`, `seed=0`) |
-| `tests/` | real unit + property-style tests (no stubs) |
-| `PREREGISTRATION.md` | research question, exact estimators, seeds, tests, FPR points, falsification criteria, non-claims |
-| `ENVIRONMENT.lock` | pinned runtime environment |
+| `src/parsec/` | metrics, calibration, conformal, bootstrap estimators |
+| `tests/` | unit + property-style tests (must be green: gate F5) |
+| `PREREGISTRATION.md` | question, estimators, seeds, tests, gates, non-claims |
+| `configs/` | corpus pin, attack dose axis, splits/seeds/operating points |
+| `results/` | machine-readable numbers (`summary.json`, `by_cell.json`, per-example probs) |
+| `docs/RESULTS.md` | human-readable measured record + traceability |
+| `docs/cards/` | model card + dataset card (publication surface) |
+| `docs/paper/` | short paper draft (hypothesis, method, limits, not-claimed) |
+| `docs/prior-art.md`, `docs/novelty-claim.md` | 37-record register + the compositional sentence |
+| `spike/RESULTS.md` | T4 serving facts for the kev rung (4221 MiB, 295/95.5 ms) |
+| `CITATION.cff` / `LICENSE` / `ENVIRONMENT.lock` | citation, Apache-2.0, pinned runtime |
 
-Downstream lanes (data corpus, head training, Colab run) build on this API;
-see `PREREGISTRATION.md` §2 for the estimator contracts they must call.
-
-## Install
-
-Requires Python ≥ 3.10 and `numpy` only (tests need `pytest`):
+## Reproduce
 
 ```bash
-python -m pip install -e ".[dev]"   # or: pip install numpy && pip install pytest
-python -m pytest
+python -m pip install -e ".[dev]"
+python -m pytest                      # gate F5: must exit 0
+python experiments/compute_metrics.py  # results/summary.json + results/by_cell.json
 ```
 
-## Minimal usage
+Compute reference (per campaign runbook): Colab Tesla T4 at 1.19 units/hour;
+reported lane spend ~1.9 h wall ≈ 2.3 units (units derived from measured wall).
+Recommended entry order for a stranger: this README → `PREREGISTRATION.md` §1–§2
+→ `docs/RESULTS.md` → `docs/paper/paper.md`.
 
-```python
-import numpy as np
-from parsec.metrics import expected_calibration_error, selective_risk_coverage
-from parsec.calibration import fit_temperature, calibrated_proba
-from parsec.conformal import nonconformity_scores, split_conformal_threshold, prediction_sets
-from parsec.bootstrap import bootstrap_ci_metric
-
-# 1. Fit temperature on a HELD-OUT split, never on eval.
-fit = fit_temperature(logits_cal, y_cal)
-p_eval = calibrated_proba(logits_eval, fit["temperature"])
-
-# 2. Calibration + selective risk at the pre-registered 1% FPR point.
-ece = expected_calibration_error(y_eval, p_eval[:, 1])
-op = selective_risk_coverage(y_eval, p_eval[:, 1], target_fpr=0.01)
-
-# 3. Conformal abstention at alpha = 0.1.
-tau = split_conformal_threshold(nonconformity_scores(p_cal, y_cal), alpha=0.1)
-sets = prediction_sets(p_eval, tau)   # abstain wherever |set| != 1
-
-# 4. Uncertainty on every number.
-lo, hi = bootstrap_ci_metric(y_eval, p_eval[:, 1], metric="ece")[:2]
-```
-
-## Regenerating results
-
-All numbers in future reports regenerate from fixed seeds (splits 7,
-conformal 11, bootstrap 0) via the estimators above; the pre-registered
-pass/fail gates are in `PREREGISTRATION.md` §5.
-
-## License
-
-Apache-2.0 — see `LICENSE`.
+<!-- PLACEHOLDER-RESULTS-REFRESH
+     If the results lane regenerates results/, update only the "Headlines" numbers
+     to the new summary.json values (prose unchanged) and re-stamp the source line.
+     This placeholder is not a result. -->
