@@ -383,6 +383,10 @@ def conformal_stats(y: np.ndarray, p: np.ndarray,
     the finite-sample correction, abstention/coverage/set-size measured on
     the test half. Abstain iff ``|C(x)| != 1``. Exchangeability holds
     by construction only within the cell's attack condition.
+
+    An unbounded threshold is encoded as ``tau=None, tau_unbounded=True``
+    rather than a non-standard JSON Infinity token. Finite and skipped
+    results retain their existing representation.
     """
     n = int(y.shape[0])
     if n < CONFORMAL_MIN_N:
@@ -400,7 +404,8 @@ def conformal_stats(y: np.ndarray, p: np.ndarray,
     sets = _conformal.prediction_sets(probs[test_idx], tau)
     abst = _conformal.abstain_from_sets(sets)
     return {
-        "tau": float(tau),
+        "tau": None if np.isposinf(tau) else float(tau),
+        **({"tau_unbounded": True} if np.isposinf(tau) else {}),
         "coverage": float(_conformal.marginal_coverage(sets, y[test_idx])),
         "mean_set_size": float(_conformal.mean_set_size(sets)),
         "abstention_rate": float(np.asarray(abst).mean()),

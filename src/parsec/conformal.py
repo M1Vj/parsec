@@ -7,7 +7,8 @@ Quantification" (2021) for the split-conformal procedure used here.
 
 Procedure: on a held-out calibration split, score each example by the
 nonconformity ``s = 1 - p(true class)``. The threshold ``tau`` is the
-``ceil((n + 1)(1 - alpha)) / n`` quantile of those scores. A test prediction
+``ceil((n + 1)(1 - alpha)) / n`` quantile of those scores, with an infinite
+threshold when the corrected rank is ``n + 1``. A test prediction
 set contains every label with ``p_y >= 1 - tau``. Under exchangeability of
 calibration and test data, the finite-sample guarantee is
 ``P(Y in C(X)) >= 1 - alpha`` with no distributional assumptions.
@@ -52,6 +53,9 @@ def split_conformal_threshold(cal_scores, alpha: float = 0.1) -> float:
 
     Uses level ``ceil((n + 1)(1 - alpha)) / n`` (the standard split-conformal
     correction), so the marginal coverage guarantee holds for finite ``n``.
+    If the corrected rank is ``n + 1``, returns positive infinity: every
+    label must be included. The unbounded-boundary check uses the exact
+    supplied float; finite ranks retain the existing floating calculation.
     """
     s = np.asarray(cal_scores, dtype=float)
     if s.ndim != 1 or s.size == 0:
@@ -61,18 +65,27 @@ def split_conformal_threshold(cal_scores, alpha: float = 0.1) -> float:
     if not 0.0 < alpha < 1.0:
         raise ValueError("alpha must be in (0, 1)")
     n = s.size
+    # The rank exceeds n iff (n + 1) * alpha < 1. Compare exactly so
+    # subtraction/product rounding cannot hide an unbounded quantile.
+    numerator, denominator = float(alpha).as_integer_ratio()
+    if (n + 1) * numerator < denominator:
+        return float("inf")
     k = int(np.ceil((n + 1) * (1.0 - alpha)))
     k = min(max(k, 1), n)
     return float(np.sort(s)[k - 1])
 
 
 def prediction_sets(probs, tau: float) -> np.ndarray:
-    """Boolean ``(n, C)`` membership: label included iff ``p_y >= 1 - tau``."""
+    """Boolean ``(n, C)`` membership: label included iff ``p_y >= 1 - tau``.
+
+    Positive infinity is the unbounded conformal threshold and includes all
+    labels for valid probabilities. NaN and negative infinity are invalid.
+    """
     p = np.asarray(probs, dtype=float)
     if p.ndim != 2:
         raise ValueError(f"probs must be 2-D (n, C), got shape {p.shape}")
-    if not np.isfinite(tau):
-        raise ValueError("tau must be finite")
+    if np.isnan(tau) or np.isneginf(tau):
+        raise ValueError("tau must be finite or positive infinity")
     return p >= (1.0 - float(tau))
 
 
