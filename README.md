@@ -76,14 +76,34 @@ abstention mechanism degrade more slowly than point accuracy?
 | `docs/paper/` | short paper draft (hypothesis, method, limits, not-claimed) |
 | `docs/prior-art.md`, `docs/novelty-claim.md` | 37-record register + the compositional sentence |
 | `spike/RESULTS.md` | T4 serving facts for the kev rung (4221 MiB, 295/95.5 ms) |
-| `CITATION.cff` / `LICENSE` / `ENVIRONMENT.lock` | citation, Apache-2.0, pinned runtime |
+| `CITATION.cff` / `LICENSE` / `ENVIRONMENT.lock` | citation, Apache-2.0, historical environment notes |
 
 ## Reproduce
 
+For local development and the offline test suite, use Python 3.10+ from the
+repository root in a fresh virtual environment:
+
 ```bash
-python -m pip install -e ".[dev]"
-python -m pytest                      # gate F5: must exit 0
-python experiments/compute_metrics.py  # results/summary.json + results/by_cell.json
+python -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python -m pytest             # gate F5: must exit 0
+```
+
+On Windows, use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
+The `dev` extra includes pytest and PyYAML for the checked-in config fixtures;
+the core package still depends only on NumPy. Installation needs access to the
+package index (or a prepared wheelhouse), but the tests do not download models
+or datasets. Add the `viz` extra only if you want matplotlib rendering.
+
+This installs compatible dependency versions, not an exact historical
+environment. `ENVIRONMENT.lock` is a partial record of the original
+darwin-arm64 / Python 3.14.7 run, not a pip requirements file or a complete
+cross-platform lock. It does not pin all test and build dependencies.
+
+To recompute the checked-in result summaries from the experiment artifacts:
+
+```bash
+.venv/bin/python experiments/compute_metrics.py  # results/summary.json + results/by_cell.json
 ```
 
 Compute reference (per campaign runbook): Colab Tesla T4 at 1.19 units/hour;

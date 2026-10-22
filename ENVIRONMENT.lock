@@ -1,12 +1,12 @@
-# PARSEC environment lock (I01-scaffold, 2026-10-04)
+# PARSEC historical environment record (I01-scaffold, 2026-10-04)
 #
-# How this file was produced (no network proxy; direct connection):
-#   env -u HTTPS_PROXY -u HTTP_PROXY -u https_proxy -u http_proxy \
-#     python3 -m pip install --break-system-packages pytest
-# Runtime needs NOTHING beyond this file's [runtime] pins; pytest/pluggy/iniconfig
-# are test-only. Reproduce exactly with:
-#   python3 -m venv .venv && .venv/bin/pip install -r <(grep -v '^#' ENVIRONMENT.lock | grep -v test-only)
-# then: python3 -m pytest
+# Preserved for provenance, not a pip requirements file or a complete lock.
+# Section headers and metadata assignments are not pip requirement entries.
+# These historical pins do not include all test/build dependencies (for example,
+# PyYAML, pytest's Pygments dependency, and the setuptools build backend).
+# See README.md for the supported virtual-environment dev/test setup.
+# That setup resolves compatible versions; it does not reproduce this exact
+# darwin-arm64 / Python 3.14.7 environment on other platforms.
 
 [platform]
 python = "3.14.7"
