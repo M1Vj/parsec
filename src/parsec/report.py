@@ -193,6 +193,11 @@ def load_cell(path: Path) -> dict:
         z = np.load(path, allow_pickle=False)
     except Exception as exc:
         raise ReportError(f"{path.name}: cannot read .npz ({exc})") from None
+    if not isinstance(z, np.lib.npyio.NpzFile):
+        raise ReportError(
+            f"{path.name}: expected a .npz archive with named arrays, "
+            f"not standalone .npy array content"
+        )
     with z:
         key = _parse_metadata_key(z, path)
         if key is None:
