@@ -62,8 +62,10 @@ def nll_loss(logits, labels) -> float:
     if z.ndim == 1:
         if y.shape != z.shape or not set(np.unique(y)).issubset({0, 1}):
             raise ValueError("binary labels must be 0/1 matching logits")
-        p = np.clip(sigmoid(z), 1e-300, 1.0)
-        return float(-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean())
+        # Work in logit space: sigmoid can round to 0/1, making the
+        # probability-space expression infinite or 0 * log(0) = NaN.
+        signed_logits = np.where(y == 1, -z, z)
+        return float(np.logaddexp(0.0, signed_logits).mean())
     raise ValueError(f"logits must be 1-D or 2-D, got shape {z.shape}")
 
 
