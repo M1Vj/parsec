@@ -100,7 +100,9 @@ for rung, path, rep in RUNS:
     ye = np.array([r["y"] for r in ev])
     pe = np.array([r["p"] for r in ev])
     sets = CF.prediction_sets(twocol(pe), tau)
-    conf = {"tau": tau,
+    # Match the reporting plane's explicit JSON-safe unbounded sentinel.
+    conf = {"tau": None if np.isposinf(tau) else tau,
+            **({"tau_unbounded": True} if np.isposinf(tau) else {}),
             "marginal_coverage": CF.marginal_coverage(sets, ye),
             "mean_set_size": CF.mean_set_size(sets),
             "abstention_rate": float(CF.abstain_from_sets(sets).mean())}
