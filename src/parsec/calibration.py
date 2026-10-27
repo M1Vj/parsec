@@ -97,9 +97,16 @@ def fit_temperature(
     ``fit`` must only ever see held-out (calibration-split) logits, never
     training logits. Returns the fitted ``temperature`` plus NLL before
     (``T = 1``) and after, so miscalibration improvement is auditable.
+    Search bounds and tolerance must be finite; nonfinite controls raise
+    ``ValueError`` before evaluating NLL. Finite tolerance and iteration-budget
+    behavior is unchanged.
     """
     z = np.asarray(logits, dtype=float)
     y = np.asarray(labels)
+    # Comparisons avoid coercing huge finite integers or extended floats to float64.
+    if any(value != value or value == float("inf") or value == -float("inf")
+           for value in (t_min, t_max, tol)):
+        raise ValueError("temperature bounds and tolerance must be finite")
     if not 0 < t_min < t_max:
         raise ValueError("need 0 < t_min < t_max")
     nll_before = nll_loss(z, y)
