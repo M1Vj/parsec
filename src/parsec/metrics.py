@@ -26,6 +26,8 @@ Only ``numpy`` is required.
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 __all__ = [
@@ -197,10 +199,13 @@ def threshold_at_fpr(y_true, scores, target_fpr: float) -> float:
     low to high and returns the first with ``mean(neg >= tau) <= target``.
     If no candidate qualifies (heavy ties at the top score), returns just
     above the maximum score, i.e. the predict-none operating point with
-    FPR = 0 and TPR = 0.
+    FPR = 0 and TPR = 0. The fallback uses native float16/32 spacing for
+    those input dtypes, or normalized float64 spacing otherwise. Above the
+    chosen dtype's largest finite value, it is positive infinity.
     """
     y = _as_binary_labels(y_true)
-    s = np.asarray(scores, dtype=float)
+    input_scores = np.asarray(scores)
+    s = np.asarray(input_scores, dtype=float)
     if s.ndim != 1 or s.shape[0] != y.shape[0]:
         raise ValueError("scores must be 1-D with the same length as y_true")
     if not np.all(np.isfinite(s)):
@@ -213,7 +218,13 @@ def threshold_at_fpr(y_true, scores, target_fpr: float) -> float:
     for tau in np.unique(s):
         if float(np.mean(neg >= tau)) <= target_fpr:
             return float(tau)
-    return float(s.max() + 1e-9)
+    # A fixed epsilon can round back to the maximum for large scores.
+    # Preserve low-precision input spacing: a float64 successor can round
+    # back to the maximum when callers compare a float16/32 array to tau.
+    if input_scores.dtype.kind == "f" and input_scores.dtype.itemsize < s.dtype.itemsize:
+        with np.errstate(over="ignore", under="ignore"):
+            return float(np.nextafter(input_scores.max(), input_scores.dtype.type(np.inf)))
+    return math.nextafter(float(s.max()), math.inf)
 
 
 def selective_risk_coverage(
