@@ -2,6 +2,32 @@
 
 Use this journal with the current README, Git history and pull requests. Keep entries concise: scope, evidence, limitations and the next reproducible step.
 
+## Current snapshot
+
+Verified source: [`e0a90775`](https://github.com/M1Vj/parsec/commit/e0a9077552fde5a14667d918cd3a12f78e981177), observed
+2026-10-27 at 06:48 UTC. The open-PR collection was empty. These are dated
+observations; recheck the current head and open work before starting a change.
+
+The following work is merged, not pending integration:
+
+- [PR #4](https://github.com/M1Vj/parsec/pull/4): fix(dev): make documented test installation self-contained; merged at [`96db5ffd`](https://github.com/M1Vj/parsec/commit/96db5ffdd062cddd39c2340f0739004ea953f275).
+- [PR #1](https://github.com/M1Vj/parsec/pull/1): fix(metrics): keep predict-none thresholds above finite scores; merged at [`1d164ebd`](https://github.com/M1Vj/parsec/commit/1d164ebd5cf9b13c5ea14a0c84073f0ec10a084e).
+- [PR #3](https://github.com/M1Vj/parsec/pull/3): fix(conformal): retain coverage when calibration rank is unbounded; merged at [`0dac108e`](https://github.com/M1Vj/parsec/commit/0dac108eb6c38c5d52ede7c6327170a01c9e20a1).
+- [PR #6](https://github.com/M1Vj/parsec/pull/6): fix(calibration): stabilize binary NLL for saturated logits; merged at [`7b49dc92`](https://github.com/M1Vj/parsec/commit/7b49dc92815b346d3e6b80a97b89a1d69745f3d4).
+- [PR #8](https://github.com/M1Vj/parsec/pull/8): fix(calibration): reject nonfinite temperature search controls; merged at [`e0a90775`](https://github.com/M1Vj/parsec/commit/e0a9077552fde5a14667d918cd3a12f78e981177).
+
+The dated entries below describe earlier PR #6 preparation states. Their draft
+and integration-next statements are historical, not the current PR state. The
+merged calibration changes do not establish detector accuracy, rerun research
+results, or globally resolve multiclass and extreme scaling behavior.
+
+The exact source revision has no hosted check runs reported; absence is not a
+passing result. This journal refresh ran documentation checks only and makes no
+fresh application-test, clean-install, minimum-version or deployment claim.
+
+Next: start from the merged source rather than recreating these PRs; select the
+next concrete task, refresh its affected checks and append material outcomes.
+
 ## 2026-10-26 UTC — Binary calibration stability
 
 [Draft PR #6](https://github.com/M1Vj/parsec/pull/6) replaces the binary negative-log-likelihood probability/log calculation with a stable logit-space formulation. Finite logits such as 40 previously produced NaN or infinity; this could contaminate temperature-fit audit fields.
@@ -35,3 +61,20 @@ Relevant NumPy 2.3 references: [mean](https://numpy.org/doc/2.3/reference/genera
 Limits: this does not change multiclass loss, label validation, temperature fitting or scaling; extreme `logits / T` can still overflow. Normalization can underflow negligible terms and add a warning with `under="warn"`; operation under every NumPy error mode is not promised. No dependencies were installed and no model, dataset, research result or external workflow was run. Minimum-version compatibility, clean installation and hosted CI were not established.
 
 Next: reverify the branch head before updating the existing draft PR and check that exact published commit. Preserve the separate open PR work; this checkpoint is not a merge or deployment.
+
+## 2026-10-27 UTC — Reconcile merged work
+
+Starting source: [`e0a90775`](https://github.com/M1Vj/parsec/commit/e0a9077552fde5a14667d918cd3a12f78e981177).
+Live GitHub PR records confirm the merges listed in the current snapshot.
+This reconciliation updates only the journal's current view and adds this dated
+outcome; all earlier dated outcome text is preserved verbatim.
+
+Verification: read the main head, merged PR records, complete open-PR collection
+(one empty page), exact-head check-run collection and untruncated source tree.
+Local Python documentation checks verify historical-text preservation, balanced
+fences, trailing whitespace and relative-link targets against that source tree.
+No application tests or external workflows were run for this documentation-only
+change; earlier test counts remain scoped to their recorded revisions/environments.
+
+Next: recheck the source head before publication and reconcile concurrent journal
+edits rather than overwriting them.
