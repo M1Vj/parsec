@@ -283,9 +283,10 @@ def coverage_accuracy_curve(y_true, y_prob, target_fpr: float = 0.01, coverages=
 def average_precision(y_true, scores) -> float:
     """Area under the precision-recall curve via average-precision summation.
 
-    ``AP = sum_{k: y_k = 1} precision@k / n_positives`` over scores ranked
-    descending (Davis & Goadrich, 2006). Returns NaN when there are no
-    positives; 1.0 for a perfect ranking.
+    Sum precision at each distinct descending score threshold, weighted by
+    the increase in recall (Davis & Goadrich, 2006). Equal scores enter
+    together, so row order within a tie does not affect the result. Returns
+    NaN when there are no positives; 1.0 for a perfect ranking.
     """
     y = _as_binary_labels(y_true)
     s = np.asarray(scores, dtype=float)
@@ -297,8 +298,12 @@ def average_precision(y_true, scores) -> float:
     order = np.argsort(-s, kind="stable")
     ranked = y[order]
     tp = np.cumsum(ranked)
-    precision_at_hit = tp[ranked == 1] / (np.nonzero(ranked == 1)[0] + 1)
-    return float(precision_at_hit.sum() / n_pos)
+    s_sorted = s[order]
+    group_end = np.flatnonzero(np.concatenate([s_sorted[:-1] != s_sorted[1:], [True]]))
+    group_tp = tp[group_end]
+    positives_added = np.diff(np.concatenate([[0], group_tp]))
+    precision = group_tp / (group_end + 1)
+    return float(np.sum(positives_added * precision) / n_pos)
 
 
 def auroc(y_true, scores) -> float:
@@ -316,5 +321,8 @@ def auroc(y_true, scores) -> float:
     fp = np.concatenate([[0], np.cumsum(ranked == 0)]) / n_neg
     # Group tied scores: evaluate the curve only at score changes.
     s_sorted = s[order]
-    change = np.concatenate([np.diff(s_sorted) != 0, [True]])
-    return float(np.trapezoid(tp[1:][change], fp[1:][change]))
+    change = np.concatenate([s_sorted[:-1] != s_sorted[1:], [True]])
+    # Keep the predict-none origin before the first complete score group.
+    grouped_tp = np.concatenate([[0.0], tp[1:][change]])
+    grouped_fp = np.concatenate([[0.0], fp[1:][change]])
+    return float(np.trapezoid(grouped_tp, grouped_fp))
