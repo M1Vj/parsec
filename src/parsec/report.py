@@ -942,6 +942,8 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
     ``out_dir`` (plus ``results_md`` when given). Pure function of the
     prediction files + params: no network, no wall-clock timestamps, no
     randomness beyond the fixed seeds. Returns the summary dict.
+    Ambiguous serialized keys in the expected matrix are rejected before
+    metrics are computed or outputs are written.
     """
     predictions_dir = Path(predictions_dir)
     out_dir = Path(out_dir)
@@ -955,6 +957,28 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
         raise ReportError(f"conformal alpha must be in (0, 1), got {conformal_alpha}")
 
     cells = collect_cells(predictions_dir)
+    rungs = sorted({k[0] for k in cells})
+    regimes = sorted({k[1] for k in cells})
+    attacks = sorted({k[2] for k in cells})
+    seeds = sorted({k[3] for k in cells})
+    sorted_keys = [(ru, re_, at, se) for ru in rungs for re_ in regimes
+                   for at in attacks for se in seeds]
+    # The JSON keys and provenance labels must identify one tuple each,
+    # including absent cells in the inferred Cartesian matrix.
+    serialized_keys: dict[str, tuple] = {}
+    for key in sorted_keys:
+        label = key_str(key)
+        previous = serialized_keys.get(label)
+        if previous is not None:
+            first = cells[previous]["path"].name if previous in cells else "missing cell"
+            second = cells[key]["path"].name if key in cells else "missing cell"
+            raise ReportError(
+                f"ambiguous report cell key {label!r}: {previous!r} ({first}) "
+                f"and {key!r} ({second}); rename rung/regime/attack metadata "
+                f"so every expected cell has a unique serialized key"
+            )
+        serialized_keys[label] = key
+
     metrics_by_key: dict[tuple, dict] = {}
     for key in sorted(cells):
         cell = cells[key]
@@ -962,13 +986,6 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
             cell["y_true"], cell["y_prob"],
             n_resamples=bootstrap_resamples, alpha=bootstrap_alpha, seed=bootstrap_seed,
             conformal_alpha=conformal_alpha, conformal_seed=conformal_seed)
-
-    rungs = sorted({k[0] for k in cells})
-    regimes = sorted({k[1] for k in cells})
-    attacks = sorted({k[2] for k in cells})
-    seeds = sorted({k[3] for k in cells})
-    sorted_keys = [(ru, re_, at, se) for ru in rungs for re_ in regimes
-                   for at in attacks for se in seeds]
     missing = [k for k in sorted_keys if k not in metrics_by_key]
 
     params = {"n_bins": N_BINS, "bin_strategy": BIN_STRATEGY,
