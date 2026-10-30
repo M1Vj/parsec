@@ -47,6 +47,40 @@ def test_large_finite_tolerance_is_not_coerced_to_infinity(tol):
     assert result['converged'] is True
 
 
-def test_large_negative_integer_tolerance_preserves_existing_error():
-    with pytest.raises(OverflowError):
-        calibration.fit_temperature([.25, -.5], [1, 0], tol=-(10**400))
+@pytest.mark.parametrize('max_iter', [0, 1, 3, 200])
+def test_large_negative_integer_tolerance_preserves_numpy_behavior(monkeypatch, max_iter):
+    # This characterizes finite edge behavior, not a new tolerance policy.
+    # The initial interval width is a Python float; after one iteration it
+    # becomes np.float64. NumPy versions differ when comparing that scalar
+    # with a Python integer outside float64's range. Probe only the primitive,
+    # never catch an unexpected error from the function under test.
+    calls = []
+    original_nll = calibration.nll_loss
+    def objective(*args):
+        calls.append(args)
+        return original_nll(*args)
+    monkeypatch.setattr(calibration, 'nll_loss', objective)
+    tol = -(10**400)
+    numpy_comparison_overflows = False
+    try:
+        assert np.float64(1.0) > tol
+    except OverflowError:
+        numpy_comparison_overflows = True
+
+    if max_iter > 0 and numpy_comparison_overflows:
+        with pytest.raises(OverflowError):
+            calibration.fit_temperature([.25, -.5], [1, 0], tol=tol,
+                                        max_iter=max_iter)
+        # Preserve the legacy failure point, after one search iteration,
+        # rather than allowing an eager float coercion to reject this input.
+        assert len(calls) == 4
+    else:
+        expected = calibration.fit_temperature([.25, -.5], [1, 0], tol=-1,
+                                               max_iter=max_iter)
+        calls.clear()
+        actual = calibration.fit_temperature([.25, -.5], [1, 0], tol=tol,
+                                             max_iter=max_iter)
+        assert actual == expected
+        assert actual['converged'] is False
+        assert actual['n_eval'] == max_iter + 2
+        assert len(calls) == max_iter + 4

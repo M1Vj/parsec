@@ -325,4 +325,8 @@ def auroc(y_true, scores) -> float:
     # Keep the predict-none origin before the first complete score group.
     grouped_tp = np.concatenate([[0.0], tp[1:][change]])
     grouped_fp = np.concatenate([[0.0], fp[1:][change]])
-    return float(np.trapezoid(grouped_tp, grouped_fp))
+    # NumPy 1.24 is supported; trapezoid was introduced in NumPy 2.0.
+    integrate = getattr(np, "trapezoid", None)
+    if integrate is None:
+        integrate = np.trapz
+    return float(integrate(grouped_tp, grouped_fp))
