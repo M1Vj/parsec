@@ -36,8 +36,12 @@ def bootstrap_ci(stat_fn, data, n_resamples: int = 2000, alpha: float = 0.05, se
     if not 0.0 < alpha < 1.0:
         raise ValueError("alpha must be in (0, 1)")
     rng = np.random.default_rng(seed)
-    idx = rng.integers(0, n, size=(n_resamples, n))
-    reps = np.array([stat_fn(*[a[ix] for a in arrays]) for ix in idx], dtype=float)
+    # Consume one jointly sampled row at a time instead of retaining the
+    # n_resamples-by-n index matrix. Reuse the same seeded generator.
+    reps = np.empty(n_resamples, dtype=float)
+    for i in range(n_resamples):
+        ix = rng.integers(0, n, size=n)
+        reps[i] = stat_fn(*[a[ix] for a in arrays])
     ok = reps[~np.isnan(reps)]
     if ok.size == 0:
         raise ValueError("statistic returned NaN on every replicate")
