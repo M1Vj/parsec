@@ -215,8 +215,15 @@ def threshold_at_fpr(y_true, scores, target_fpr: float) -> float:
     neg = s[y == 0]
     if neg.size == 0:
         raise ValueError("threshold_at_fpr needs at least one negative sample")
-    for tau in np.unique(s):
-        if float(np.mean(neg >= tau)) <= target_fpr:
+    # Count negatives at or above each candidate in sorted order instead of
+    # rescanning every negative for every distinct score (quadratic work).
+    candidates = np.unique(s)
+    sorted_neg = np.sort(neg)
+    n_at_or_above = neg.size - np.searchsorted(sorted_neg, candidates, side="left")
+    for tau, count in zip(candidates, n_at_or_above):
+        # Keep the Python-float comparison used by the original scan; NumPy
+        # scalar targets can otherwise change promotion on NumPy 2.x.
+        if float(count / neg.size) <= target_fpr:
             return float(tau)
     # A fixed epsilon can round back to the maximum for large scores.
     # Preserve low-precision input spacing: a float64 successor can round
