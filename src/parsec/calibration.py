@@ -57,8 +57,18 @@ def nll_loss(logits, labels) -> float:
     if z.ndim == 2:
         if y.shape != (z.shape[0],) or y.min() < 0 or y.max() >= z.shape[1]:
             raise ValueError("labels must be class indices matching logits rows")
-        logp = np.log(softmax(z) + 1e-300)
-        return float(-logp[np.arange(z.shape[0]), y].mean())
+        # Stay in log space: softmax can underflow before the logarithm,
+        # and an epsilon floor silently caps confidently wrong losses.
+        shifted = z - z.max(axis=1, keepdims=True)
+        losses = np.logaddexp.reduce(shifted, axis=1) - shifted[np.arange(z.shape[0]), y]
+        if not np.all(np.isfinite(losses)):
+            return float(losses.mean())
+        with np.errstate(over="ignore"):
+            mean_loss = losses.mean()
+        if np.isinf(mean_loss):
+            scale = losses.max()
+            mean_loss = (losses / scale).mean() * scale
+        return float(mean_loss)
     if z.ndim == 1:
         if y.shape != z.shape or not set(np.unique(y)).issubset({0, 1}):
             raise ValueError("binary labels must be 0/1 matching logits")
