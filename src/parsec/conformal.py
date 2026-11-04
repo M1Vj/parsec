@@ -95,6 +95,8 @@ def marginal_coverage(sets, y_true) -> float:
     y = np.asarray(y_true)
     if m.ndim != 2 or y.shape != (m.shape[0],):
         raise ValueError("shapes must be sets (n, C) with length-n labels")
+    if not np.issubdtype(y.dtype, np.integer) or np.any(y < 0) or np.any(y >= m.shape[1]):
+        raise ValueError("labels must be valid integer class indices")
     return float(m[np.arange(m.shape[0]), y].mean())
 
 
