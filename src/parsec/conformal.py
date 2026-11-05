@@ -33,13 +33,14 @@ __all__ = [
 
 
 def nonconformity_scores(probs, labels) -> np.ndarray:
-    """Score ``s = 1 - p(true class)`` for each calibration example."""
+    """Score ``s = 1 - p(true class)`` for integer class-index labels."""
     p = np.asarray(probs, dtype=float)
     y = np.asarray(labels)
     if p.ndim != 2 or y.shape != (p.shape[0],):
         raise ValueError("probs must be (n, C) and labels length-n class indices")
-    if y.min() < 0 or y.max() >= p.shape[1]:
-        raise ValueError("labels must be valid class indices")
+    if (y.dtype.kind not in "iu"
+            or y.min() < 0 or y.max() >= p.shape[1]):
+        raise ValueError("labels must be valid integer class indices")
     if not np.all(np.isfinite(p)) or p.min() < -1e-9:
         raise ValueError("probs must be finite and non-negative")
     row_sums = p.sum(axis=1)

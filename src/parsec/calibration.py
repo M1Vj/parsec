@@ -50,13 +50,15 @@ def sigmoid(logits) -> np.ndarray:
 def nll_loss(logits, labels) -> float:
     """Mean negative log-likelihood of ``labels`` under ``logits``.
 
-    ``labels`` are class indices for 2-D logits and 0/1 for 1-D logits.
+    ``labels`` are integer class indices for 2-D logits and 0/1 for 1-D logits.
     """
     y = np.asarray(labels)
     z = np.asarray(logits, dtype=float)
     if z.ndim == 2:
-        if y.shape != (z.shape[0],) or y.min() < 0 or y.max() >= z.shape[1]:
-            raise ValueError("labels must be class indices matching logits rows")
+        if (y.shape != (z.shape[0],)
+                or y.dtype.kind not in "iu"
+                or y.min() < 0 or y.max() >= z.shape[1]):
+            raise ValueError("labels must be integer class indices matching logits rows")
         # Stay in log space: softmax can underflow before the logarithm,
         # and an epsilon floor silently caps confidently wrong losses.
         shifted = z - z.max(axis=1, keepdims=True)
