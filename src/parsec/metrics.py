@@ -258,6 +258,10 @@ def selective_risk_coverage(
         if not 0.0 < coverage <= 1.0:
             raise ValueError("coverage must be in (0, 1]")
         conf = np.maximum(p, 1.0 - p)
+        # NumPy 2.x keeps low-precision scalar arithmetic narrow, which can
+        # round the sample count or overflow before retention is computed.
+        if isinstance(coverage, (np.float16, np.float32)):
+            coverage = float(coverage)
         k = max(1, int(round(coverage * n)))
         keep = np.argsort(-conf, kind="stable")[:k]
         mask = np.zeros(n, dtype=bool)
