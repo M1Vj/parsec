@@ -27,6 +27,7 @@ Only ``numpy`` is required.
 from __future__ import annotations
 
 import math
+from operator import index
 
 import numpy as np
 
@@ -76,9 +77,11 @@ def calibration_table(y_true, y_prob, n_bins: int = 15, strategy: str = "equal-w
     if n_bins < 1:
         raise ValueError("n_bins must be >= 1")
     if strategy == "equal-width":
+        n_bins = index(n_bins)
         edges = np.linspace(0.0, 1.0, n_bins + 1)
         idx = np.clip(np.digitize(p, edges[1:-1], right=False), 0, n_bins - 1)
     elif strategy == "equal-mass":
+        n_bins = index(n_bins)
         qs = np.linspace(0.0, 1.0, n_bins + 1)
         edges = np.quantile(p, qs)
         edges[0], edges[-1] = 0.0, 1.0
@@ -164,6 +167,7 @@ def brier_decomposition(y_true, y_prob, n_bins: int = 15) -> dict:
     p = _as_probs(y_prob, y.shape[0])
     base = float(y.mean())
     tab = calibration_table(y, p, n_bins=n_bins, strategy="equal-width")
+    n_bins = tab["n_bins"]
     w = tab["counts"] / tab["n"]
     reliability = float(np.sum(w * (tab["confidence"] - tab["accuracy"]) ** 2))
     resolution = float(np.sum(w * (tab["accuracy"] - base) ** 2))
@@ -258,6 +262,10 @@ def selective_risk_coverage(
         if not 0.0 < coverage <= 1.0:
             raise ValueError("coverage must be in (0, 1]")
         conf = np.maximum(p, 1.0 - p)
+        # NumPy 2.x keeps low-precision scalar arithmetic narrow, which can
+        # round the sample count or overflow before retention is computed.
+        if isinstance(coverage, (np.float16, np.float32)):
+            coverage = float(coverage)
         k = max(1, int(round(coverage * n)))
         keep = np.argsort(-conf, kind="stable")[:k]
         mask = np.zeros(n, dtype=bool)
