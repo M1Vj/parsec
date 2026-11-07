@@ -18,6 +18,7 @@ import os
 import random
 import urllib.request
 from dataclasses import dataclass, field
+from operator import index
 from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -222,8 +223,13 @@ def fetch_first_rows(
     """Schema probe via datasets-server first-rows (KB-scale). Hard byte cap.
 
     Raises ValueError if the payload exceeds max_bytes (default 1MB, far below
-    the 50MB lane budget). Never used for bulk reads.
+    the 50MB lane budget). max_bytes must be a nonnegative integer, validated
+    before opening a connection. Never used for bulk reads.
     """
+    max_bytes = index(max_bytes)
+    if max_bytes < 0:
+        raise ValueError("max_bytes must be nonnegative")
+
     from urllib.parse import quote
 
     url = (
