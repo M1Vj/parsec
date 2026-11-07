@@ -301,12 +301,15 @@ def average_precision(y_true, scores) -> float:
     Sum precision at each distinct descending score threshold, weighted by
     the increase in recall (Davis & Goadrich, 2006). Equal scores enter
     together, so row order within a tie does not affect the result. Returns
-    NaN when there are no positives; 1.0 for a perfect ranking.
+    NaN when there are no positives; 1.0 for a perfect ranking. Scores must
+    be finite; they need not be probabilities.
     """
     y = _as_binary_labels(y_true)
     s = np.asarray(scores, dtype=float)
     if s.ndim != 1 or s.shape[0] != y.shape[0]:
         raise ValueError("scores must be 1-D with the same length as y_true")
+    if not np.all(np.isfinite(s)):
+        raise ValueError("scores must be finite")
     n_pos = int(y.sum())
     if n_pos == 0:
         return float("nan")
@@ -322,11 +325,16 @@ def average_precision(y_true, scores) -> float:
 
 
 def auroc(y_true, scores) -> float:
-    """Area under the ROC curve (grouped-trapezoid; ties handled correctly)."""
+    """Area under the ROC curve (grouped-trapezoid; ties handled correctly).
+
+    Scores must be finite; they need not be probabilities.
+    """
     y = _as_binary_labels(y_true)
     s = np.asarray(scores, dtype=float)
     if s.ndim != 1 or s.shape[0] != y.shape[0]:
         raise ValueError("scores must be 1-D with the same length as y_true")
+    if not np.all(np.isfinite(s)):
+        raise ValueError("scores must be finite")
     n_pos, n_neg = int(y.sum()), int((y == 0).sum())
     if n_pos == 0 or n_neg == 0:
         return float("nan")
