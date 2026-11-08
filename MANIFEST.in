@@ -1,0 +1,5 @@
+# Source-layout inputs used by the offline test suite.
+include configs/base_corpus.yaml
+include configs/attack_matrix.yaml
+include configs/splits.yaml
+include experiments/compute_metrics.py
