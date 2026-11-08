@@ -106,6 +106,39 @@ To recompute the checked-in result summaries from the experiment artifacts:
 .venv/bin/python experiments/compute_metrics.py  # results/summary.json + results/by_cell.json
 ```
 
+### Check prediction files before rendering
+
+Validate a directory of per-cell prediction archives without running bootstrap
+resampling or generating report artifacts:
+
+```bash
+parsec-report --predictions path/to/predictions --validate-only
+```
+
+Successful validation prints a deterministic JSON inventory with contract
+`parsec-validation-v1`: file and cell labels, per-cell row/class counts,
+`validated_files`, `total_rows`, and `missing_cells`. Use `--quiet` for an exit-code
+check. Exit 0 means the existing archive/schema and cell-key checks passed;
+input errors exit 2 with details on stderr. No report output files are written.
+
+`total_rows` sums rows across files, so repeated examples are counted repeatedly.
+Missing cells come from combinations of **observed** metadata values, not an
+external experiment plan. A supplied temperature is applied to logits during
+validation; `calibrated` records that application, not verified fitting provenance
+or calibration quality. A valid inventory does not establish scientific quality,
+metric availability, input immutability, or a successful future render.
+
+`--out`, `--results-md`, and `--bootstrap-resamples` are rendering options and
+cannot be combined with `--validate-only`. Rendering remains unchanged:
+
+```bash
+parsec-report --predictions path/to/predictions --out report-output
+```
+
+For Python callers, `parsec.report.validate_predictions(path)` returns the same
+inventory without printing. It reads the same arrays as rendering, so validation
+is not a constant-memory archive scanner.
+
 Compute reference (per campaign runbook): Colab Tesla T4 at 1.19 units/hour;
 reported lane spend ~1.9 h wall ≈ 2.3 units (units derived from measured wall).
 Recommended entry order for a stranger: this README → `PREREGISTRATION.md` §1–§2
