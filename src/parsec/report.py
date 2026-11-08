@@ -354,6 +354,68 @@ def collect_cells(predictions_dir: Path) -> dict[tuple, dict]:
     return cells
 
 
+def _expected_cell_keys(cells: dict[tuple, dict]) -> list[tuple]:
+    """Return the inferred matrix after rejecting ambiguous serialized keys."""
+    rungs = sorted({k[0] for k in cells})
+    regimes = sorted({k[1] for k in cells})
+    attacks = sorted({k[2] for k in cells})
+    seeds = sorted({k[3] for k in cells})
+    sorted_keys = [(ru, re_, at, se) for ru in rungs for re_ in regimes
+                   for at in attacks for se in seeds]
+    # The JSON keys and provenance labels must identify one tuple each,
+    # including absent cells in the inferred Cartesian matrix.
+    serialized_keys: dict[str, tuple] = {}
+    for key in sorted_keys:
+        label = key_str(key)
+        previous = serialized_keys.get(label)
+        if previous is not None:
+            first = cells[previous]["path"].name if previous in cells else "missing cell"
+            second = cells[key]["path"].name if key in cells else "missing cell"
+            raise ReportError(
+                f"ambiguous report cell key {label!r}: {previous!r} ({first}) "
+                f"and {key!r} ({second}); rename rung/regime/attack metadata "
+                f"so every expected cell has a unique serialized key"
+            )
+        serialized_keys[label] = key
+
+    return sorted_keys
+
+
+def validate_predictions(predictions_dir: str | Path) -> dict:
+    """Validate prediction inputs and return a deterministic, JSON-safe inventory.
+
+    Uses the same archive and inferred-matrix checks as :func:`render`, but
+    computes no metrics or confidence intervals and writes no output files.
+    Supplied temperatures are applied to logits by the existing loader; their
+    fitting provenance and calibration quality are not verified. Missing cells
+    refer only to combinations of observed metadata values. ``total_rows`` is
+    the sum across files, not a count of distinct examples.
+    """
+    predictions_dir = Path(predictions_dir)
+    if not predictions_dir.is_dir():
+        raise ReportError(f"predictions dir not found: {predictions_dir}")
+    cells = collect_cells(predictions_dir)
+    expected = _expected_cell_keys(cells)
+    inventory = []
+    for key in sorted(cells):
+        cell = cells[key]
+        n = int(cell["y_true"].size)
+        n_pos = int(np.count_nonzero(cell["y_true"]))
+        inventory.append({
+            "file": cell["path"].name, "key": key_str(key),
+            "n": n, "n_pos": n_pos, "n_neg": n - n_pos,
+            "calibrated": cell["calibrated"], "temperature": cell["temperature"],
+        })
+    return {
+        "contract": "parsec-validation-v1",
+        "status": "valid",
+        "validated_files": len(inventory),
+        "total_rows": sum(cell["n"] for cell in inventory),
+        "cells": inventory,
+        "missing_cells": [key_str(key) for key in expected if key not in cells],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Metrics per cell
 # ---------------------------------------------------------------------------
@@ -957,27 +1019,7 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
         raise ReportError(f"conformal alpha must be in (0, 1), got {conformal_alpha}")
 
     cells = collect_cells(predictions_dir)
-    rungs = sorted({k[0] for k in cells})
-    regimes = sorted({k[1] for k in cells})
-    attacks = sorted({k[2] for k in cells})
-    seeds = sorted({k[3] for k in cells})
-    sorted_keys = [(ru, re_, at, se) for ru in rungs for re_ in regimes
-                   for at in attacks for se in seeds]
-    # The JSON keys and provenance labels must identify one tuple each,
-    # including absent cells in the inferred Cartesian matrix.
-    serialized_keys: dict[str, tuple] = {}
-    for key in sorted_keys:
-        label = key_str(key)
-        previous = serialized_keys.get(label)
-        if previous is not None:
-            first = cells[previous]["path"].name if previous in cells else "missing cell"
-            second = cells[key]["path"].name if key in cells else "missing cell"
-            raise ReportError(
-                f"ambiguous report cell key {label!r}: {previous!r} ({first}) "
-                f"and {key!r} ({second}); rename rung/regime/attack metadata "
-                f"so every expected cell has a unique serialized key"
-            )
-        serialized_keys[label] = key
+    sorted_keys = _expected_cell_keys(cells)
 
     metrics_by_key: dict[tuple, dict] = {}
     for key in sorted(cells):

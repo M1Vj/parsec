@@ -3,6 +3,7 @@
 Usage:
     parsec-report --predictions DIR --out DIR [--results-md PATH]
                   [--bootstrap-resamples N] [--quiet]
+    parsec-report --predictions DIR --validate-only [--quiet]
 
 Turns a directory of per-example prediction files (``*.npz``) into the
 study's tables and figures. Every failure names the offending file and key
@@ -12,6 +13,7 @@ on stderr and exits 2; a traceback is never printed for input errors.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -23,6 +25,7 @@ from parsec.report import (
     CONFORMAL_SPLIT_SEED,
     ReportError,
     render,
+    validate_predictions,
 )
 
 
@@ -33,11 +36,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument("--predictions", required=True,
                     help="Directory of *.npz prediction files.")
-    ap.add_argument("--out", required=True,
-                    help="Output directory (table1.md, summary.json, figures/).")
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--out",
+                      help="Output directory (table1.md, summary.json, figures/).")
+    mode.add_argument("--validate-only", action="store_true",
+                      help="Validate inputs and print a JSON inventory without rendering or writing report files.")
     ap.add_argument("--results-md", default=None,
                     help="Optional path for a rendered RESULTS.md (contract sections).")
-    ap.add_argument("--bootstrap-resamples", type=int, default=BOOTSTRAP_RESAMPLES,
+    ap.add_argument("--bootstrap-resamples", type=int, default=None,
                     help=f"Bootstrap resamples (default {BOOTSTRAP_RESAMPLES}).")
     ap.add_argument("--quiet", action="store_true",
                     help="Suppress the stdout progress lines (errors still go to stderr).")
@@ -45,16 +51,25 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    if args.bootstrap_resamples < 100:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.validate_only and (args.results_md is not None or args.bootstrap_resamples is not None):
+        parser.error("--results-md and --bootstrap-resamples require --out, not --validate-only")
+    resamples = BOOTSTRAP_RESAMPLES if args.bootstrap_resamples is None else args.bootstrap_resamples
+    if resamples < 100:
         print("parsec-report: error: --bootstrap-resamples must be >= 100 "
-              f"(got {args.bootstrap_resamples})", file=sys.stderr)
+              f"(got {resamples})", file=sys.stderr)
         return 2
     try:
+        if args.validate_only:
+            inventory = validate_predictions(args.predictions)
+            if not args.quiet:
+                print(json.dumps(inventory, indent=2, sort_keys=True, allow_nan=False))
+            return 0
         summary = render(
             args.predictions,
             args.out,
-            bootstrap_resamples=args.bootstrap_resamples,
+            bootstrap_resamples=resamples,
             bootstrap_alpha=BOOTSTRAP_ALPHA,
             bootstrap_seed=BOOTSTRAP_SEED,
             conformal_alpha=CONFORMAL_ALPHA,
