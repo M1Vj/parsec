@@ -4,10 +4,9 @@ Use this journal with the current README, Git history and pull requests. Keep en
 
 ## Current snapshot
 
-Verified source: [`1894aff1`](https://github.com/M1Vj/parsec/commit/1894aff1ddc9626b461f57ad3e3af266e58f668a), observed
-2026-11-05 at 05:25 UTC. The open-PR collection was empty before this journal
-refresh. These are dated observations; recheck the current head and open work
-before starting a change.
+Verified source at the November 28 backlog review:
+[`6886b2fc`](https://github.com/M1Vj/parsec/commit/6886b2fc0a84aed146183d111fc2a2fe61881e11).
+Recheck the current head and open work before starting a change.
 
 The following work is merged, not pending integration:
 
@@ -25,19 +24,23 @@ Since the previous snapshot, these changes also merged:
 - [PR #14](https://github.com/M1Vj/parsec/pull/14) replaces repeated FPR scans with sorted negative counts, retaining ties and scalar comparison behavior. It uses additional linear memory; no universal speedup is claimed.
 - [PR #15](https://github.com/M1Vj/parsec/pull/15) validates marginal-coverage label dtype and bounds; [PR #16](https://github.com/M1Vj/parsec/pull/16) rejects Boolean and other noninteger multiclass indices in NLL/nonconformity APIs. Valid integer indices and the existing 1-D binary-label behavior remain supported.
 
-Latest published source-test evidence: PR #16 records 419 passing tests on each
+The November 5 snapshot at [`1894aff1`](https://github.com/M1Vj/parsec/commit/1894aff1ddc9626b461f57ad3e3af266e58f668a)
+recorded 419 passing tests in PR #16 on each
 of Python 3.10.22 / NumPy 1.24.0 and Python 3.12.14 / NumPy 2.3.5, with independent
-review. Its tested head `020caf69` and this snapshot have the same Git tree.
-Those are prior local results, not new test runs for this documentation change.
+review. Its tested head `020caf69` and `1894aff1` have the same Git tree.
+Those results apply to that tree.
+
+- [PR #18](https://github.com/M1Vj/parsec/pull/18) normalizes calibration bin counts before arithmetic. [PR #19](https://github.com/M1Vj/parsec/pull/19) enforces schema probe byte caps before reading.
+- [PR #20](https://github.com/M1Vj/parsec/pull/20) rejects nonfinite ranking scores. [PR #21](https://github.com/M1Vj/parsec/pull/21) widens low-precision coverage arithmetic.
+- [PR #22](https://github.com/M1Vj/parsec/pull/22) includes offline test inputs in the source distribution. [PR #23](https://github.com/M1Vj/parsec/pull/23) adds a read-only prediction preflight.
 
 The dated entries below describe earlier PR #6 preparation states. Their draft
 and integration-next statements are historical, not the current PR state. The
 merged calibration changes do not establish detector accuracy, rerun research
 results, or globally resolve every input-validation and extreme-scaling case.
 
-The exact source revision has no hosted check runs or commit statuses reported;
-absence is not a passing result. This journal refresh ran documentation checks only and makes no
-fresh application-test, clean-install, minimum-version or deployment claim.
+This journal refresh ran documentation checks only. Use each linked PR for
+its own test evidence and limits.
 
 Next: start from the merged source rather than recreating these PRs; select the
 next concrete task, use the README development setup and the test command below,
