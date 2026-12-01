@@ -61,6 +61,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import stat
 import struct
 import subprocess
 import sys
@@ -995,11 +996,13 @@ def _sha256_file(path: Path) -> str:
 def _validate_render_destinations(outputs: tuple[Path, ...],
                                   inputs: tuple[Path, ...]) -> None:
     """Reject conflicting paths before rendering, not deliberate same-path reruns."""
-    def identity(path: Path) -> tuple[int, int] | None:
+    def identity(path: Path, *, output: bool = False) -> tuple[int, int] | None:
         try:
             info = path.stat()
         except FileNotFoundError:
             return None
+        if output and stat.S_ISDIR(info.st_mode):
+            raise ReportError(f"report output must not be a directory: {path}")
         return info.st_dev, info.st_ino
 
     try:
@@ -1013,7 +1016,7 @@ def _validate_render_destinations(outputs: tuple[Path, ...],
             resolved = out.resolve()
             portable = tuple(unicodedata.normalize("NFC", part).casefold()
                              for part in resolved.parts)
-            key = identity(out)
+            key = identity(out, output=True)
             if resolved in resolved_inputs or (key is not None and key in input_ids):
                 raise ReportError(f"report output overlaps a prediction input: {out}")
             if ((key is not None and key in output_ids)
@@ -1043,7 +1046,8 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
     Ambiguous serialized keys in the expected matrix are rejected before
     metrics are computed or outputs are written. Planned artifact names that
     differ only in case or canonical Unicode spelling are also rejected, for
-    portability across filesystems.
+    portability across filesystems. This is a preflight for stable paths,
+    not a check for separate mount points that expose the same absent file.
     """
     predictions_dir = Path(predictions_dir)
     out_dir = Path(out_dir)
