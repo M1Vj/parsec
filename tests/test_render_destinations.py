@@ -76,6 +76,25 @@ class RenderDestinationTests(unittest.TestCase):
         self.assertEqual(summary.read_bytes(), table.read_bytes())
         self.assertFalse((self.out / "figures").exists())
 
+    def test_existing_directory_is_refused_before_any_artifact_writes(self):
+        figures = self.out / "figures"
+        figures.mkdir(parents=True)
+        outside = self.root / "other"
+        outside.mkdir()
+        for name in ("calibration_reliability.png", "selective_risk_curve.png"):
+            sentinel = outside / name
+            sentinel.write_bytes(b"synthetic figure sentinel")
+            try:
+                (figures / name).symlink_to(sentinel)
+            except OSError as exc:
+                self.skipTest(f"symlinks unavailable: {exc}")
+        with self.assertRaisesRegex(ReportError, "report output must not be a directory"):
+            render(self.predictions, self.out, results_md=figures, bootstrap_resamples=100)
+        self.assertFalse((self.out / "table1.md").exists())
+        self.assertFalse((self.out / "summary.json").exists())
+        for sentinel in outside.iterdir():
+            self.assertEqual(sentinel.read_bytes(), b"synthetic figure sentinel")
+
     def test_separate_output_can_be_intentionally_rendered_again(self):
         markdown = self.out / "RESULTS.md"
         render(self.predictions, self.out, results_md=markdown, bootstrap_resamples=100)
