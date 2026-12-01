@@ -39,12 +39,15 @@ abstention mechanism degrade more slowly than point accuracy?
    pass/fail gates were fixed in `PREREGISTRATION.md` before results existed;
    deviations (bootstrap 1000/seed-4242 vs 2000/seed-0; partition seed 1337 vs 7;
    train batch 16 vs 64 on T4 OOM) are recorded in `docs/RESULTS.md`, not hidden.
-2. **Every number regenerates** from fixed seeds via the committed estimators
-   (`configs/splits.yaml`, `experiments/compute_metrics.py`); Murphy identity
-   holds to ≤4e-18 in all 72 cells (`results/by_cell.json`).
-3. **Uncertainty on everything:** 95% bootstrap CIs accompany every headline; the
-   paraphrase-vs-clean risk tests include 0 at n≈118/attack and are reported as
-   underpowered, not as wins.
+2. **Descriptive artifacts:** the committed estimators and split config are in
+   `src/parsec/` and `configs/splits.yaml`. The archived `results/by_cell.json`
+   records Brier decomposition checks for its 72 cells.
+3. **Inferential limit:** the study report describes the clean-versus-paraphrase
+   risk and true-positive-rate intervals as including zero. A legacy helper called
+   `paired_diff_ci` did not preserve label/score alignment during resampling;
+   [the provenance of those reported intervals remains unverified](https://github.com/M1Vj/parsec/issues/28).
+   The descriptive estimates and archived outputs are unchanged; no corrected
+   interval or conclusion about a difference is claimed.
 4. **Scoped contribution:** exactly one compositional sentence is claimed —
    against the 37-record index in `docs/prior-art.md`, no index record combines
    ECE/Brier with abstention at matched 1% FPR under paraphrase on an open corpus
