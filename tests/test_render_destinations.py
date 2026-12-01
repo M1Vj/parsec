@@ -34,6 +34,10 @@ class RenderDestinationTests(unittest.TestCase):
             with self.subTest(target=target.name):
                 self.assertRefused(target, "report output paths overlap")
 
+    def test_normalized_path_cannot_traverse_a_planned_artifact(self):
+        alternate = self.out / "table1.md" / ".." / "RESULTS.md"
+        self.assertRefused(alternate, "report output paths overlap")
+
     def test_unicode_equivalent_output_directory_is_refused(self):
         self.out = self.root / "r\u00e9sults"
         alternate = self.root / "re\u0301sults" / "summary.json"
@@ -101,7 +105,10 @@ class RenderDestinationTests(unittest.TestCase):
         summary = self.out / "summary.json"
         before = summary.read_bytes()
         markdown.write_text("synthetic sentinel", encoding="utf-8")
-        render(self.predictions, self.out, results_md=markdown, bootstrap_resamples=100)
+        parent = self.out / "regular-directory"
+        parent.mkdir()
+        render(self.predictions, self.out, results_md=parent / ".." / markdown.name,
+               bootstrap_resamples=100)
         self.assertEqual(summary.read_bytes(), before)
         self.assertIn("Rendering contract", markdown.read_text(encoding="utf-8"))
         self.assertEqual(self.source.read_bytes(), self.before)
