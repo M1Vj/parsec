@@ -1005,25 +1005,32 @@ def _validate_render_destinations(outputs: tuple[Path, ...],
             raise ReportError(f"report output must not be a directory: {path}")
         return info.st_dev, info.st_ino
 
+    def portable_key(path: Path) -> tuple[str, ...]:
+        return tuple(unicodedata.normalize("NFC", part).casefold()
+                     for part in path.parts)
+
     try:
         resolved_inputs = {p.resolve() for p in inputs}
         input_ids = {key for p in inputs if (key := identity(p)) is not None}
         # Treat case or canonical Unicode spelling variants conservatively so
         # not-yet-created names cannot collide on case-insensitive volumes.
-        resolved_outputs: set[tuple[str, ...]] = set()
+        resolved_outputs: dict[tuple[str, ...], set[tuple[str, ...]]] = {}
         output_ids: set[tuple[int, int]] = set()
         for out in outputs:
             resolved = out.resolve()
-            portable = tuple(unicodedata.normalize("NFC", part).casefold()
-                             for part in resolved.parts)
+            portable = portable_key(resolved)
+            # mkdir and write traverse the supplied parents, even when a ".."
+            # later normalizes away a component that is a planned report file.
+            parents = {portable_key(p) for p in resolved.parents}
+            parents.update(portable_key(p.resolve()) for p in out.parents)
             key = identity(out, output=True)
             if resolved in resolved_inputs or (key is not None and key in input_ids):
                 raise ReportError(f"report output overlaps a prediction input: {out}")
             if ((key is not None and key in output_ids)
-                    or any(portable[:len(p)] == p or p[:len(portable)] == portable
-                           for p in resolved_outputs)):
+                    or any(portable == p or portable in prior_parents or p in parents
+                           for p, prior_parents in resolved_outputs.items())):
                 raise ReportError(f"report output paths overlap: {out}")
-            resolved_outputs.add(portable)
+            resolved_outputs[portable] = parents
             if key is not None:
                 output_ids.add(key)
     except (OSError, RuntimeError) as exc:
