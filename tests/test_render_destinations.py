@@ -56,6 +56,27 @@ class RenderDestinationTests(unittest.TestCase):
         self.assertRefused(linked, "report output overlaps a prediction input")
         self.assertEqual(linked.read_bytes(), self.before)
 
+    def test_missing_component_cannot_hide_existing_hard_link(self):
+        alias = self.root / "alias.md"
+        try:
+            os.link(self.source, alias)
+        except OSError as exc:
+            self.skipTest(f"hard links unavailable: {exc}")
+        missing = self.root / "missing"
+        self.assertRefused(missing / ".." / alias.name,
+                           "report output overlaps a prediction input")
+        self.assertFalse(missing.exists())
+        self.assertEqual(alias.read_bytes(), self.before)
+
+    def test_dangling_output_symlink_is_refused_before_writes(self):
+        link = self.root / "dangling.md"
+        try:
+            link.symlink_to(self.out / "table1.md" / ".." / "RESULTS.md")
+        except OSError as exc:
+            self.skipTest(f"symlinks unavailable: {exc}")
+        self.assertRefused(link, "report output must not be a dangling symlink")
+        self.assertTrue(link.is_symlink())
+
     def test_symlink_redirect_to_a_prediction_is_refused(self):
         linked = self.root / "linked.md"
         try:
