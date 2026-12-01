@@ -12,10 +12,12 @@ class LegacyJ10GuardTest(unittest.TestCase):
         repo = Path(__file__).resolve().parents[1]
         script = repo / "experiments" / "j10_render.py"
         # Never start the historical script if its unconditional guard is removed.
-        module = ast.parse(script.read_text(encoding="utf-8"))
+        source = script.read_bytes()
+        module = ast.parse(source)
         self.assertIsNotNone(ast.get_docstring(module))
         first = module.body[1]
         self.assertIsInstance(first, ast.Raise)
+        self.assertIsNone(first.cause)
         exit_call = first.exc
         self.assertIsInstance(exit_call, ast.Call)
         self.assertIsInstance(exit_call.func, ast.Name)
@@ -25,6 +27,8 @@ class LegacyJ10GuardTest(unittest.TestCase):
         self.assertFalse(exit_call.keywords)
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
+            validated_script = root / "guarded_j10.py"
+            validated_script.write_bytes(source)
             results = root / "results"
             results.mkdir()
             sentinel = results / "summary.json"
@@ -32,7 +36,7 @@ class LegacyJ10GuardTest(unittest.TestCase):
             for args in ([], ["--predictions", "unopened-fixture", "--out", "fresh-output"]):
                 with self.subTest(args=args):
                     proc = subprocess.run(
-                        [sys.executable, "-I", str(script), *args],
+                        [sys.executable, "-I", str(validated_script), *args],
                         cwd=root, capture_output=True, text=True, timeout=15,
                     )
                     self.assertNotEqual(proc.returncode, 0)
