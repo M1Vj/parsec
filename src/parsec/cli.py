@@ -38,11 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
                     help="Directory of *.npz prediction files.")
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--out",
-                      help="Output directory (table1.md, summary.json, figures/).")
+                      help="Use a fresh output directory. Existing report files at this path are replaced.")
     mode.add_argument("--validate-only", action="store_true",
                       help="Validate inputs and print a JSON inventory without rendering or writing report files.")
     ap.add_argument("--results-md", default=None,
-                    help="Optional path for a rendered RESULTS.md (contract sections).")
+                    help="Optional Markdown output path. An existing file at this path is replaced.")
     ap.add_argument("--bootstrap-resamples", type=int, default=None,
                     help=f"Bootstrap resamples (default {BOOTSTRAP_RESAMPLES}).")
     ap.add_argument("--quiet", action="store_true",
