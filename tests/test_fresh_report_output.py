@@ -89,6 +89,21 @@ class FreshOutputTests(unittest.TestCase):
         self.assertFalse(output.exists())
         self.assertEqual(outside.read_bytes(), b"synthetic note")
 
+    def test_looping_markdown_parent_is_a_clean_refusal(self):
+        loop = self.root / "loop"
+        try:
+            loop.symlink_to(loop.name, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(f"symlinks unavailable: {exc}")
+        output = self.root / "new-output"
+        proc = self.run_cli("--out", str(output), "--fresh-output",
+                            "--results-md", str(loop / "RESULTS.md"))
+        # Python 3.13+ may leave a symlink loop unresolved instead of raising.
+        self.assertRefused(proc, "fresh report Markdown output")
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertFalse(output.exists())
+        self.assertTrue(loop.is_symlink())
+
     def test_fresh_is_render_only_and_does_not_claim_for_invalid_input(self):
         proc = self.run_cli("--validate-only", "--fresh-output")
         self.assertRefused(proc, "--fresh-output requires --out")
