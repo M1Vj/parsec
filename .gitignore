@@ -7,3 +7,7 @@
 # Generated experiment slices/caches (regenerate, never commit).
 *.parquet
 .DS_Store
+
+# Python interpreter bytecode (generated from the tracked source).
+__pycache__/
+*.py[cod]
