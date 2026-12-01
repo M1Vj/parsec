@@ -56,8 +56,9 @@ abstention mechanism degrade more slowly than point accuracy?
 ## What the result does NOT show
 
 - No accuracy/AUROC superiority over any leaderboard; no deployability proof.
-- Nothing about closed generators, non-English text (control slice not built —
-  the fairness gap is the main ethical limit), or domains outside English abstracts.
+- No conclusions about closed generators, non-English text, or domains other
+  than English abstracts. The planned [non-native-English control](docs/cards/dataset-card.md#limitations)
+  was not collected, so this study cannot assess fairness for non-native English writers.
 - No transfer claim across encoders (re-fit per encoder); no watermarking,
   provenance, router, or fingerprinting claim; no fairness/demographic claim.
   (Binding list: `PREREGISTRATION.md` §6.)
@@ -100,7 +101,8 @@ environment. `ENVIRONMENT.lock` is a partial record of the original
 darwin-arm64 / Python 3.14.7 run, not a pip requirements file or a complete
 cross-platform lock. It does not pin all test and build dependencies.
 
-To recompute the checked-in result summaries from the experiment artifacts:
+To recompute summaries from the experiment artifacts, use a separate, disposable
+checkout: the command below writes to the tracked `results/` paths.
 
 ```bash
 .venv/bin/python experiments/compute_metrics.py  # results/summary.json + results/by_cell.json
