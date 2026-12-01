@@ -13,7 +13,7 @@ class FreshOutputTests(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
-        self.root = Path(scratch.name)
+        self.root = Path(scratch.name).resolve()
         self.predictions = self.root / "predictions"
         self.predictions.mkdir()
         self.source = self.predictions / "rung0__frozen__none__seed7.npz"
