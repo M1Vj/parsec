@@ -29,9 +29,16 @@ class RenderDestinationTests(unittest.TestCase):
         self.assertEqual(self.source.read_bytes(), self.before)
 
     def test_output_alias_and_directory_collision(self):
-        for target in (self.out / "summary.json", self.out / "figures"):
+        for target in (self.out / "summary.json", self.out / "SUMMARY.JSON",
+                       self.out / "figures"):
             with self.subTest(target=target.name):
                 self.assertRefused(target, "report output paths overlap")
+
+    def test_unicode_equivalent_output_directory_is_refused(self):
+        self.out = self.root / "r\u00e9sults"
+        alternate = self.root / "re\u0301sults" / "summary.json"
+        self.assertRefused(alternate, "report output paths overlap")
+        self.assertFalse(alternate.parent.exists())
 
     def test_prediction_path_is_not_a_markdown_output(self):
         self.assertRefused(self.source, "report output overlaps a prediction input")
