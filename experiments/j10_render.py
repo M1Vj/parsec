@@ -3,6 +3,15 @@ Usage: python experiments/j10_render.py --predictions results/predictions --out 
 Runs parsec-report with prereg defaults (bootstrap 2000, seed 0), re-runs to
 prove byte-identical output, checks acceptance gates, evaluates F1-F5.
 """
+
+# Historical implementation retained below for audit, not for execution.
+# Fail before reading data, rendering reports, or touching shared scratch.
+raise SystemExit(
+    "Historical J10 renderer disabled to protect archived results and shared scratch. "
+    "For descriptive reporting use parsec-report with approved inputs and a fresh "
+    "output directory outside the archived results. See PARSEC issue #32."
+)
+
 import argparse, hashlib, json, subprocess, sys
 from pathlib import Path
 
