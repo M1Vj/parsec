@@ -10,4 +10,4 @@
 
 # Python interpreter bytecode (generated from the tracked source).
 __pycache__/
-*.py[cod]
+*.py[co]
