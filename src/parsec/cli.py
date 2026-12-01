@@ -41,6 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
                       help="Use a fresh output directory. Existing report files at this path are replaced.")
     mode.add_argument("--validate-only", action="store_true",
                       help="Validate inputs and print a JSON inventory without rendering or writing report files.")
+    ap.add_argument("--fresh-output", action="store_true",
+                    help="Require a new --out directory with an existing parent; optional Markdown must be a direct child.")
     ap.add_argument("--results-md", default=None,
                     help="Optional Markdown output path. An existing file at this path is replaced.")
     ap.add_argument("--bootstrap-resamples", type=int, default=None,
@@ -53,6 +55,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.validate_only and args.fresh_output:
+        parser.error("--fresh-output requires --out, not --validate-only")
     if args.validate_only and (args.results_md is not None or args.bootstrap_resamples is not None):
         parser.error("--results-md and --bootstrap-resamples require --out, not --validate-only")
     resamples = BOOTSTRAP_RESAMPLES if args.bootstrap_resamples is None else args.bootstrap_resamples
@@ -75,6 +79,7 @@ def main(argv: list[str] | None = None) -> int:
             conformal_alpha=CONFORMAL_ALPHA,
             conformal_seed=CONFORMAL_SPLIT_SEED,
             results_md=args.results_md,
+            fresh_output=args.fresh_output,
         )
     except (ReportError, OSError, ValueError) as exc:
         # Never a traceback: the message already carries file + key context.

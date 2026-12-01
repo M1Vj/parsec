@@ -133,12 +133,24 @@ validation; `calibrated` records that application, not verified fitting provenan
 or calibration quality. A valid inventory does not establish scientific quality,
 metric availability, input immutability, or a successful future render.
 
-`--out`, `--results-md`, and `--bootstrap-resamples` are rendering options and
+`--out`, `--results-md`, `--bootstrap-resamples`, and `--fresh-output` are rendering options and
 cannot be combined with `--validate-only`. Rendering remains unchanged:
 
 ```bash
 .venv/bin/python -m parsec.cli --predictions path/to/predictions --out report-output
 ```
+
+To refuse an existing destination, use `--fresh-output` with a new directory
+whose parent already exists:
+
+```bash
+.venv/bin/python -m parsec.cli --predictions path/to/predictions --out report-new --fresh-output
+```
+
+In this mode, any optional `--results-md` must be a direct child of `--out`
+(for example, `report-new/RESULTS.md`). Without `--fresh-output`, deliberate
+rerenders to existing separate files still work. A failed render can leave
+partial output in its new directory; inspect it and choose another path to retry.
 
 For Python callers, `parsec.report.validate_predictions(path)` returns the same
 inventory without printing. It reads the same arrays as rendering, so validation

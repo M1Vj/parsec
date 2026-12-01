@@ -1,0 +1,124 @@
+"""Synthetic acceptance for the opt-in fresh-output CLI mode."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+
+class FreshOutputTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.predictions = self.root / "predictions"
+        self.predictions.mkdir()
+        self.source = self.predictions / "rung0__frozen__none__seed7.npz"
+        np.savez(self.source, y_true=np.array([0, 1] * 20),
+                 y_prob=np.array([0.1, 0.9, 0.3, 0.65] * 10))
+        self.before = self.source.read_bytes()
+
+    def command(self, *args, valid_input=True):
+        source = self.predictions if valid_input else self.root / "absent"
+        return [sys.executable, "-m", "parsec.cli", "--predictions", str(source), *args]
+
+    def run_cli(self, *args, valid_input=True):
+        return subprocess.run(self.command(*args, valid_input=valid_input),
+                              cwd=self.root, capture_output=True, text=True, timeout=40)
+
+    def assertRefused(self, proc, message):
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn(message, proc.stderr)
+        self.assertEqual(self.source.read_bytes(), self.before)
+
+    def test_fresh_mode_matches_all_default_output_bytes(self):
+        normal = self.root / "normal"
+        fresh = self.root / "fresh"
+        for output, flags in ((normal, ()), (fresh, ("--fresh-output",))):
+            proc = self.run_cli("--out", str(output), "--results-md", str(output / "RESULTS.md"),
+                                "--bootstrap-resamples", "100", "--quiet", *flags)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+        files = {p.relative_to(normal) for p in normal.rglob("*") if p.is_file()}
+        self.assertEqual(len(files), 5)
+        self.assertEqual(files, {p.relative_to(fresh) for p in fresh.rglob("*") if p.is_file()})
+        for rel in files:
+            self.assertEqual((fresh / rel).read_bytes(), (normal / rel).read_bytes(), rel)
+        self.assertEqual(self.source.read_bytes(), self.before)
+
+    def test_fresh_refuses_an_existing_directory_even_if_empty(self):
+        output = self.root / "existing"
+        output.mkdir()
+        proc = self.run_cli("--out", str(output), "--fresh-output")
+        self.assertRefused(proc, "fresh report output already exists")
+        self.assertEqual(list(output.iterdir()), [])
+        (output / "summary.json").write_text("synthetic sentinel", encoding="utf-8")
+        proc = self.run_cli("--out", str(output), "--fresh-output")
+        self.assertRefused(proc, "fresh report output already exists")
+        self.assertEqual((output / "summary.json").read_text(encoding="utf-8"), "synthetic sentinel")
+        self.assertEqual({p.name for p in output.iterdir()}, {"summary.json"})
+
+    def test_fresh_refuses_an_existing_file_or_dangling_link(self):
+        existing = self.root / "existing-file"
+        existing.write_bytes(b"synthetic sentinel")
+        proc = self.run_cli("--out", str(existing), "--fresh-output")
+        self.assertRefused(proc, "fresh report output already exists")
+        self.assertEqual(existing.read_bytes(), b"synthetic sentinel")
+        link = self.root / "broken"
+        target = self.root / "uncreated-target"
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(f"symlinks unavailable: {exc}")
+        proc = self.run_cli("--out", str(link), "--fresh-output")
+        self.assertRefused(proc, "fresh report output already exists")
+        self.assertTrue(link.is_symlink())
+        self.assertFalse(target.exists())
+
+    def test_fresh_requires_existing_parent_and_contained_markdown(self):
+        missing = self.root / "missing"
+        proc = self.run_cli("--out", str(missing / "report"), "--fresh-output")
+        self.assertRefused(proc, "needs an existing parent directory")
+        self.assertFalse(missing.exists())
+        outside = self.root / "outside.md"
+        outside.write_bytes(b"synthetic note")
+        output = self.root / "new-output"
+        proc = self.run_cli("--out", str(output), "--fresh-output", "--results-md", str(outside))
+        self.assertRefused(proc, "Markdown output must be directly inside")
+        self.assertFalse(output.exists())
+        self.assertEqual(outside.read_bytes(), b"synthetic note")
+
+    def test_fresh_is_render_only_and_does_not_claim_for_invalid_input(self):
+        proc = self.run_cli("--validate-only", "--fresh-output")
+        self.assertRefused(proc, "--fresh-output requires --out")
+        output = self.root / "not-created"
+        proc = self.run_cli("--out", str(output), "--fresh-output", valid_input=False)
+        self.assertRefused(proc, "predictions dir not found")
+        self.assertFalse(output.exists())
+
+    @staticmethod
+    def stop_process(proc):
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        if proc.stdout is not None:
+            proc.stdout.close()
+        if proc.stderr is not None:
+            proc.stderr.close()
+
+    def test_only_one_process_can_claim_the_same_new_directory(self):
+        output = self.root / "claim"
+        command = self.command("--out", str(output), "--fresh-output", "--quiet",
+                               "--bootstrap-resamples", "100")
+        first = subprocess.Popen(command, cwd=self.root, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE, text=True)
+        self.addCleanup(self.stop_process, first)
+        second = subprocess.Popen(command, cwd=self.root, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, text=True)
+        self.addCleanup(self.stop_process, second)
+        captures = [p.communicate(timeout=40) for p in (first, second)]
+        self.assertEqual(sorted([first.returncode, second.returncode]), [0, 2], captures)
+        self.assertTrue(any("fresh report output already exists" in error for _, error in captures))
+        self.assertTrue((output / "summary.json").is_file())
+        self.assertEqual(self.source.read_bytes(), self.before)
