@@ -148,8 +148,9 @@ whose parent already exists:
 ```
 
 In this mode, any optional `--results-md` must be a direct child of `--out`
-(for example, `report-new/RESULTS.md`). Use the same directory path as
-`--out`, including its spelling and case, not an alias. Without `--fresh-output`, deliberate
+(for example, `report-new/RESULTS.md`). Use the same case-preserving directory path as
+`--out`; `./` and equivalent absolute paths are fine, but alternate casing,
+symlink aliases, and different parent traversal are not. Without `--fresh-output`, deliberate
 rerenders to existing separate files still work. A failed render can leave
 partial output in its new directory; inspect it and choose another path to retry.
 
