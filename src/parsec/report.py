@@ -1040,6 +1040,18 @@ def _validate_render_destinations(outputs: tuple[Path, ...],
             if any(part == ".." and not Path(*out.parts[:i]).is_dir()
                    for i, part in enumerate(out.parts)):
                 raise ReportError(f"report output traverses a missing or non-directory parent: {out}")
+            for parent in out.parents:
+                try:
+                    info = parent.lstat()
+                except FileNotFoundError:
+                    continue  # ordinary missing dirs may be created
+                if stat.S_ISLNK(info.st_mode):
+                    try:
+                        info = parent.stat()
+                    except FileNotFoundError as exc:
+                        raise ReportError(f"report output has a dangling directory link: {parent}") from exc
+                if not stat.S_ISDIR(info.st_mode):
+                    raise ReportError(f"report output parent is not a directory: {parent}")
             resolved_outputs[portable] = parents
             output_ids.update(keys)
     except (OSError, RuntimeError) as exc:
