@@ -1037,6 +1037,9 @@ def _validate_render_destinations(outputs: tuple[Path, ...],
                     or any(portable == p or portable in prior_parents or p in parents
                            for p, prior_parents in resolved_outputs.items())):
                 raise ReportError(f"report output paths overlap: {out}")
+            if any(part == ".." and not Path(*out.parts[:i]).is_dir()
+                   for i, part in enumerate(out.parts)):
+                raise ReportError(f"report output traverses a missing or non-directory parent: {out}")
             resolved_outputs[portable] = parents
             output_ids.update(keys)
     except (OSError, RuntimeError) as exc:
@@ -1061,7 +1064,8 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
     differ only in case or canonical Unicode spelling are also rejected, for
     portability across filesystems. This is a preflight for stable paths,
     not a check for separate mount points that expose the same absent file.
-    A dangling output symlink is refused rather than followed.
+    Dangling output symlinks and parent traversal through missing folders
+    are refused rather than made reachable by creating directories.
     """
     predictions_dir = Path(predictions_dir)
     out_dir = Path(out_dir)
