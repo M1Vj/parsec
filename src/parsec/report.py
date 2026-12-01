@@ -61,9 +61,11 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import stat
 import struct
 import subprocess
 import sys
+import unicodedata
 import zlib
 from pathlib import Path
 
@@ -991,6 +993,71 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _validate_render_destinations(outputs: tuple[Path, ...],
+                                  inputs: tuple[Path, ...]) -> None:
+    """Reject conflicting paths before rendering, not deliberate same-path reruns."""
+    def identity(path: Path, *, output: bool = False) -> tuple[int, int] | None:
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            return None
+        if output and stat.S_ISDIR(info.st_mode):
+            raise ReportError(f"report output must not be a directory: {path}")
+        return info.st_dev, info.st_ino
+
+    def portable_key(path: Path) -> tuple[str, ...]:
+        return tuple(unicodedata.normalize("NFC", part).casefold()
+                     for part in path.parts)
+
+    try:
+        resolved_inputs = {p.resolve() for p in inputs}
+        input_ids = {key for p in inputs if (key := identity(p)) is not None}
+        # Treat case or canonical Unicode spelling variants conservatively so
+        # not-yet-created names cannot collide on case-insensitive volumes.
+        resolved_outputs: dict[tuple[str, ...], set[tuple[str, ...]]] = {}
+        output_ids: set[tuple[int, int]] = set()
+        for out in outputs:
+            resolved = out.resolve()
+            portable = portable_key(resolved)
+            # mkdir and write traverse the supplied parents, even when a ".."
+            # later normalizes away a component that is a planned report file.
+            parents = {portable_key(p) for p in resolved.parents}
+            parents.update(portable_key(p.resolve()) for p in out.parents)
+            original_key = identity(out, output=True)
+            if original_key is None and out.is_symlink():
+                raise ReportError(f"report output must not be a dangling symlink: {out}")
+            # A missing component before ".." can hide an existing hard link
+            # until directory creation makes the supplied spelling reachable.
+            resolved_key = (original_key if out == resolved
+                            else identity(resolved, output=True))
+            keys = {key for key in (original_key, resolved_key) if key is not None}
+            if resolved in resolved_inputs or keys & input_ids:
+                raise ReportError(f"report output overlaps a prediction input: {out}")
+            if (portable in parents or keys & output_ids
+                    or any(portable == p or portable in prior_parents or p in parents
+                           for p, prior_parents in resolved_outputs.items())):
+                raise ReportError(f"report output paths overlap: {out}")
+            if any(part == ".." and not Path(*out.parts[:i]).is_dir()
+                   for i, part in enumerate(out.parts)):
+                raise ReportError(f"report output traverses a missing or non-directory parent: {out}")
+            for parent in out.parents:
+                try:
+                    info = parent.lstat()
+                except FileNotFoundError:
+                    continue  # ordinary missing dirs may be created
+                if stat.S_ISLNK(info.st_mode):
+                    try:
+                        info = parent.stat()
+                    except FileNotFoundError as exc:
+                        raise ReportError(f"report output has a dangling directory link: {parent}") from exc
+                if not stat.S_ISDIR(info.st_mode):
+                    raise ReportError(f"report output parent is not a directory: {parent}")
+            resolved_outputs[portable] = parents
+            output_ids.update(keys)
+    except (OSError, RuntimeError) as exc:
+        raise ReportError(f"cannot resolve report paths: {exc}") from exc
+
+
 def render(predictions_dir: str | Path, out_dir: str | Path, *,
            bootstrap_resamples: int = BOOTSTRAP_RESAMPLES,
            bootstrap_alpha: float = BOOTSTRAP_ALPHA,
@@ -1005,7 +1072,12 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
     prediction files + params: no network, no wall-clock timestamps, no
     randomness beyond the fixed seeds. Returns the summary dict.
     Ambiguous serialized keys in the expected matrix are rejected before
-    metrics are computed or outputs are written.
+    metrics are computed or outputs are written. Planned artifact names that
+    differ only in case or canonical Unicode spelling are also rejected, for
+    portability across filesystems. This is a preflight for stable paths,
+    not a check for separate mount points that expose the same absent file.
+    Dangling output symlinks and parent traversal through missing folders
+    are refused rather than made reachable by creating directories.
     """
     predictions_dir = Path(predictions_dir)
     out_dir = Path(out_dir)
@@ -1020,6 +1092,17 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
 
     cells = collect_cells(predictions_dir)
     sorted_keys = _expected_cell_keys(cells)
+
+    fig_dir = out_dir / "figures"
+    table_path = out_dir / "table1.md"
+    summary_path = out_dir / "summary.json"
+    reliability_path = fig_dir / "calibration_reliability.png"
+    risk_path = fig_dir / "selective_risk_curve.png"
+    markdown_path = Path(results_md) if results_md is not None else None
+    output_paths = (table_path, summary_path, reliability_path, risk_path)
+    if markdown_path is not None:
+        output_paths += (markdown_path,)
+    _validate_render_destinations(output_paths, tuple(cell["path"] for cell in cells.values()))
 
     metrics_by_key: dict[tuple, dict] = {}
     for key in sorted(cells):
@@ -1060,12 +1143,11 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
         risk_png = _risk_curve_png_stdlib(f"{group0[0]} {group0[1]}", curves)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    fig_dir = out_dir / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "table1.md").write_text(
+    table_path.write_text(
         render_table1(sorted_keys, metrics_by_key, params), encoding="utf-8")
-    (fig_dir / "calibration_reliability.png").write_bytes(rel_png)
-    (fig_dir / "selective_risk_curve.png").write_bytes(risk_png)
+    reliability_path.write_bytes(rel_png)
+    risk_path.write_bytes(risk_png)
 
     summary = {
         "contract": REPORT_CONTRACT,
@@ -1102,14 +1184,13 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
                   "n/a = predictions exist but the metric is undefined there; "
                   "see per-cell status fields."),
     }
-    (out_dir / "summary.json").write_text(
+    summary_path.write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    if results_md is not None:
-        results_md = Path(results_md)
-        if results_md.parent != Path("."):
-            results_md.parent.mkdir(parents=True, exist_ok=True)
-        table = (out_dir / "table1.md").read_text(encoding="utf-8")
+    if markdown_path is not None:
+        if markdown_path.parent != Path("."):
+            markdown_path.parent.mkdir(parents=True, exist_ok=True)
+        table = table_path.read_text(encoding="utf-8")
         doc = (
             "# PARSEC results (rendered -- contract sections only)\n\n"
             "Status: RENDERED from per-example predictions by "
@@ -1139,5 +1220,5 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
             "- `figures/selective_risk_curve.png` -- risk vs coverage "
             "at 1% FPR, one line per attack (lowest seed).\n"
         )
-        results_md.write_text(doc, encoding="utf-8")
+        markdown_path.write_text(doc, encoding="utf-8")
     return summary
