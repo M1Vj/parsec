@@ -60,6 +60,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import stat
 import struct
@@ -1064,7 +1065,8 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
            bootstrap_seed: int = BOOTSTRAP_SEED,
            conformal_alpha: float = CONFORMAL_ALPHA,
            conformal_seed: int = CONFORMAL_SPLIT_SEED,
-           results_md: str | Path | None = None) -> dict:
+           results_md: str | Path | None = None,
+           fresh_output: bool = False) -> dict:
     """Render tables, figures and summary from a predictions directory.
 
     Writes ``table1.md``, ``summary.json`` and ``figures/*.png`` under
@@ -1078,9 +1080,27 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
     not a check for separate mount points that expose the same absent file.
     Dangling output symlinks and parent traversal through missing folders
     are refused rather than made reachable by creating directories.
+    ``fresh_output`` requires a new output directory below an existing parent.
+    Optional Markdown must be a direct child of that newly created directory.
     """
     predictions_dir = Path(predictions_dir)
     out_dir = Path(out_dir)
+    markdown_path = Path(results_md) if results_md is not None else None
+    if fresh_output:
+        if out_dir.exists() or out_dir.is_symlink():
+            raise ReportError(f"fresh report output already exists: {out_dir}; choose a new directory")
+        if not out_dir.parent.is_dir():
+            raise ReportError(f"fresh report output needs an existing parent directory: {out_dir.parent}")
+        if markdown_path is not None:
+            # Compare the supplied paths without following links or collapsing
+            # parent traversal. Do not silently redirect a misspelled target.
+            if markdown_path.parent.absolute().parts != out_dir.absolute().parts:
+                raise ReportError("fresh report Markdown output must be directly inside the output directory")
+            raw = os.fspath(results_md)
+            separators = tuple(sep for sep in (os.sep, os.altsep) if sep)
+            if raw.endswith(separators + tuple(sep + "." for sep in separators)):
+                raise ReportError("fresh report Markdown output must be a file path, not a directory")
+
     if not predictions_dir.is_dir():
         raise ReportError(f"predictions dir not found: {predictions_dir}")
     if bootstrap_resamples < 100:
@@ -1098,7 +1118,6 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
     summary_path = out_dir / "summary.json"
     reliability_path = fig_dir / "calibration_reliability.png"
     risk_path = fig_dir / "selective_risk_curve.png"
-    markdown_path = Path(results_md) if results_md is not None else None
     output_paths = (table_path, summary_path, reliability_path, risk_path)
     if markdown_path is not None:
         output_paths += (markdown_path,)
@@ -1142,7 +1161,14 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
         rel_png = _reliability_png_stdlib(primary_key, metrics_by_key[primary_key])
         risk_png = _risk_curve_png_stdlib(f"{group0[0]} {group0[1]}", curves)
 
-    out_dir.mkdir(parents=True, exist_ok=True)
+    if fresh_output:
+        # The preflight above is advisory; the exclusive mkdir is the claim.
+        try:
+            out_dir.mkdir(exist_ok=False)
+        except FileExistsError as exc:
+            raise ReportError(f"fresh report output already exists: {out_dir}; choose a new directory") from exc
+    else:
+        out_dir.mkdir(parents=True, exist_ok=True)
     fig_dir.mkdir(parents=True, exist_ok=True)
     table_path.write_text(
         render_table1(sorted_keys, metrics_by_key, params), encoding="utf-8")
