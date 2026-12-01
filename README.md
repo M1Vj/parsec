@@ -93,7 +93,9 @@ python -m venv .venv
 .venv/bin/python -m pytest             # gate F5: must exit 0
 ```
 
-On Windows, use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
+On Windows, use `.venv\Scripts\python.exe` in place of `.venv/bin/python`
+throughout. The commands below use the same virtual environment without needing
+to activate it.
 The `dev` extra includes pytest and PyYAML for the checked-in config fixtures;
 the core package still depends only on NumPy. Installation needs access to the
 package index (or a prepared wheelhouse), but the tests do not download models
@@ -115,7 +117,7 @@ Validate a directory of per-cell prediction archives without running bootstrap
 resampling or generating report artifacts:
 
 ```bash
-parsec-report --predictions path/to/predictions --validate-only
+.venv/bin/python -m parsec.cli --predictions path/to/predictions --validate-only
 ```
 
 Successful validation prints a deterministic JSON inventory with contract
@@ -135,7 +137,7 @@ metric availability, input immutability, or a successful future render.
 cannot be combined with `--validate-only`. Rendering remains unchanged:
 
 ```bash
-parsec-report --predictions path/to/predictions --out report-output
+.venv/bin/python -m parsec.cli --predictions path/to/predictions --out report-output
 ```
 
 For Python callers, `parsec.report.validate_predictions(path)` returns the same
