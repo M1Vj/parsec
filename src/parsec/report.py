@@ -1091,7 +1091,11 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
         if not out_dir.parent.is_dir():
             raise ReportError(f"fresh report output needs an existing parent directory: {out_dir.parent}")
         if markdown_path is not None:
-            if markdown_path.parent.resolve() != out_dir.resolve():
+            try:
+                inside = markdown_path.parent.resolve() == out_dir.resolve()
+            except (OSError, RuntimeError) as exc:
+                raise ReportError(f"cannot resolve fresh report Markdown output: {exc}") from exc
+            if not inside:
                 raise ReportError("fresh report Markdown output must be directly inside the output directory")
             markdown_path = out_dir / markdown_path.name
 
