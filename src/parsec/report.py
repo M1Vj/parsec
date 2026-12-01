@@ -1033,7 +1033,7 @@ def _validate_render_destinations(outputs: tuple[Path, ...],
             keys = {key for key in (original_key, resolved_key) if key is not None}
             if resolved in resolved_inputs or keys & input_ids:
                 raise ReportError(f"report output overlaps a prediction input: {out}")
-            if (keys & output_ids
+            if (portable in parents or keys & output_ids
                     or any(portable == p or portable in prior_parents or p in parents
                            for p, prior_parents in resolved_outputs.items())):
                 raise ReportError(f"report output paths overlap: {out}")
