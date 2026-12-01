@@ -60,6 +60,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import stat
 import struct
@@ -1093,8 +1094,12 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
         if markdown_path is not None:
             # Compare the supplied paths without following links or collapsing
             # parent traversal. Do not silently redirect a misspelled target.
-            if markdown_path.parent.absolute() != out_dir.absolute():
+            if markdown_path.parent.absolute().parts != out_dir.absolute().parts:
                 raise ReportError("fresh report Markdown output must be directly inside the output directory")
+            raw = os.fspath(results_md)
+            separators = tuple(sep for sep in (os.sep, os.altsep) if sep)
+            if raw.endswith(separators + tuple(sep + "." for sep in separators)):
+                raise ReportError("fresh report Markdown output must be a file path, not a directory")
 
     if not predictions_dir.is_dir():
         raise ReportError(f"predictions dir not found: {predictions_dir}")

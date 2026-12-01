@@ -1,4 +1,5 @@
 """Synthetic acceptance for the opt-in fresh-output CLI mode."""
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -111,6 +112,31 @@ class FreshOutputTests(unittest.TestCase):
                             "--results-md", str(requested))
         self.assertRefused(proc, "Markdown output must be directly inside")
         self.assertFalse(output.exists())
+
+    def test_fresh_rejects_an_alternate_case_parent(self):
+        output = self.root / "new-output"
+        alternate = self.root / "NEW-OUTPUT"
+        existing = alternate / "RESULTS.md"
+        alternate.mkdir()
+        existing.write_bytes(b"synthetic note")
+        # On an insensitive volume above already created --out itself.
+        message = ("fresh report output already exists" if output.exists()
+                   else "Markdown output must be directly inside")
+        proc = self.run_cli("--out", str(output), "--fresh-output",
+                            "--results-md", str(existing))
+        self.assertRefused(proc, message)
+        self.assertEqual(existing.read_bytes(), b"synthetic note")
+        self.assertEqual({p.name for p in alternate.iterdir()}, {"RESULTS.md"})
+
+    def test_fresh_markdown_does_not_strip_a_directory_designator(self):
+        output = self.root / "new-output"
+        for suffix in (os.sep, os.sep + "."):
+            with self.subTest(suffix=suffix):
+                requested = str(output / "RESULTS.md") + suffix
+                proc = self.run_cli("--out", str(output), "--fresh-output",
+                                    "--results-md", requested)
+                self.assertRefused(proc, "Markdown output must be a file path")
+                self.assertFalse(output.exists())
 
     def test_fresh_is_render_only_and_does_not_claim_for_invalid_input(self):
         proc = self.run_cli("--validate-only", "--fresh-output")

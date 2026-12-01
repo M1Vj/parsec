@@ -38,7 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
                     help="Directory of *.npz prediction files.")
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--out",
-                      help="Use a fresh output directory. Existing report files at this path are replaced.")
+                      help="Output directory. Existing report files here are replaced unless --fresh-output is set.")
     mode.add_argument("--validate-only", action="store_true",
                       help="Validate inputs and print a JSON inventory without rendering or writing report files.")
     ap.add_argument("--fresh-output", action="store_true",
