@@ -104,6 +104,14 @@ class FreshOutputTests(unittest.TestCase):
         self.assertFalse(output.exists())
         self.assertTrue(loop.is_symlink())
 
+    def test_fresh_does_not_silently_retarget_unreachable_markdown(self):
+        output = self.root / "new-output"
+        requested = output / "missing" / ".." / "RESULTS.md"
+        proc = self.run_cli("--out", str(output), "--fresh-output",
+                            "--results-md", str(requested))
+        self.assertRefused(proc, "Markdown output must be directly inside")
+        self.assertFalse(output.exists())
+
     def test_fresh_is_render_only_and_does_not_claim_for_invalid_input(self):
         proc = self.run_cli("--validate-only", "--fresh-output")
         self.assertRefused(proc, "--fresh-output requires --out")
