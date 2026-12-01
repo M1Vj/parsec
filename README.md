@@ -104,12 +104,10 @@ environment. `ENVIRONMENT.lock` is a partial record of the original
 darwin-arm64 / Python 3.14.7 run, not a pip requirements file or a complete
 cross-platform lock. It does not pin all test and build dependencies.
 
-To recompute summaries from the experiment artifacts, use a separate, disposable
-checkout: the command below writes to the tracked `results/` paths.
-
-```bash
-.venv/bin/python experiments/compute_metrics.py  # results/summary.json + results/by_cell.json
-```
+The [legacy recomputation script](experiments/compute_metrics.py) is disabled
+while [the provenance of the study’s reported intervals](https://github.com/M1Vj/parsec/issues/28)
+is investigated. It used to overwrite tracked summaries. For current descriptive
+reporting, use `parsec-report` into a separate output directory as shown below.
 
 ### Check prediction files before rendering
 

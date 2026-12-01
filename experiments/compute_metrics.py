@@ -7,6 +7,15 @@ Packet deviations from PREREGISTRATION.md (noted in docs/RESULTS.md):
 Runs on eval split only; thresholds/temperature/conformal-tau from calib.
 Writes results/summary.json + results/by_cell.json.
 """
+
+# This historical replay must not emit misleading contrast intervals or
+# overwrite tracked summaries until its pairing provenance is established.
+raise SystemExit(
+    "Legacy PARSEC replay is disabled: interval provenance is unresolved "
+    "(https://github.com/M1Vj/parsec/issues/28). "
+    "For current reporting, use parsec-report with an explicit output directory."
+)
+
 import json
 import sys
 sys.path.insert(0, "src")
