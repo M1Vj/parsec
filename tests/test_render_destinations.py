@@ -95,6 +95,17 @@ class RenderDestinationTests(unittest.TestCase):
         self.assertFalse(target.exists())
         self.assertTrue(link.is_symlink())
 
+    def test_dangling_parent_link_is_not_a_creatable_directory(self):
+        link = self.root / "broken-parent"
+        target = self.root / "uncreated-directory"
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(f"symlinks unavailable: {exc}")
+        self.assertRefused(link / "RESULTS.md", "report output has a dangling directory link")
+        self.assertTrue(link.is_symlink())
+        self.assertFalse(target.exists())
+
     def test_symlink_redirect_to_a_prediction_is_refused(self):
         linked = self.root / "linked.md"
         try:
