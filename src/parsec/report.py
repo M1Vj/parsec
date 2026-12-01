@@ -1023,16 +1023,22 @@ def _validate_render_destinations(outputs: tuple[Path, ...],
             # later normalizes away a component that is a planned report file.
             parents = {portable_key(p) for p in resolved.parents}
             parents.update(portable_key(p.resolve()) for p in out.parents)
-            key = identity(out, output=True)
-            if resolved in resolved_inputs or (key is not None and key in input_ids):
+            original_key = identity(out, output=True)
+            if original_key is None and out.is_symlink():
+                raise ReportError(f"report output must not be a dangling symlink: {out}")
+            # A missing component before ".." can hide an existing hard link
+            # until directory creation makes the supplied spelling reachable.
+            resolved_key = (original_key if out == resolved
+                            else identity(resolved, output=True))
+            keys = {key for key in (original_key, resolved_key) if key is not None}
+            if resolved in resolved_inputs or keys & input_ids:
                 raise ReportError(f"report output overlaps a prediction input: {out}")
-            if ((key is not None and key in output_ids)
+            if (keys & output_ids
                     or any(portable == p or portable in prior_parents or p in parents
                            for p, prior_parents in resolved_outputs.items())):
                 raise ReportError(f"report output paths overlap: {out}")
             resolved_outputs[portable] = parents
-            if key is not None:
-                output_ids.add(key)
+            output_ids.update(keys)
     except (OSError, RuntimeError) as exc:
         raise ReportError(f"cannot resolve report paths: {exc}") from exc
 
@@ -1055,6 +1061,7 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
     differ only in case or canonical Unicode spelling are also rejected, for
     portability across filesystems. This is a preflight for stable paths,
     not a check for separate mount points that expose the same absent file.
+    A dangling output symlink is refused rather than followed.
     """
     predictions_dir = Path(predictions_dir)
     out_dir = Path(out_dir)
