@@ -48,6 +48,15 @@ class FreshOutputTests(unittest.TestCase):
             self.assertEqual((fresh / rel).read_bytes(), (normal / rel).read_bytes(), rel)
         self.assertEqual(self.source.read_bytes(), self.before)
 
+    def test_fresh_accepts_equivalent_relative_and_absolute_components(self):
+        output = self.root / "fresh"
+        markdown = output / "RESULTS.md"
+        proc = self.run_cli("--out", "." + os.sep + "fresh", "--fresh-output",
+                            "--results-md", str(markdown), "--bootstrap-resamples", "100")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(markdown.is_file())
+        self.assertEqual(self.source.read_bytes(), self.before)
+
     def test_fresh_refuses_an_existing_directory_even_if_empty(self):
         output = self.root / "existing"
         output.mkdir()
