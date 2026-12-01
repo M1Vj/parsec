@@ -991,6 +991,37 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _validate_render_destinations(outputs: tuple[Path, ...],
+                                  inputs: tuple[Path, ...]) -> None:
+    """Reject conflicting paths before rendering, not deliberate same-path reruns."""
+    def identity(path: Path) -> tuple[int, int] | None:
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            return None
+        return info.st_dev, info.st_ino
+
+    try:
+        resolved_inputs = {p.resolve() for p in inputs}
+        input_ids = {key for p in inputs if (key := identity(p)) is not None}
+        resolved_outputs: set[Path] = set()
+        output_ids: set[tuple[int, int]] = set()
+        for out in outputs:
+            resolved = out.resolve()
+            key = identity(out)
+            if resolved in resolved_inputs or (key is not None and key in input_ids):
+                raise ReportError(f"report output overlaps a prediction input: {out}")
+            if ((key is not None and key in output_ids)
+                    or any(resolved == p or resolved in p.parents or p in resolved.parents
+                           for p in resolved_outputs)):
+                raise ReportError(f"report output paths overlap: {out}")
+            resolved_outputs.add(resolved)
+            if key is not None:
+                output_ids.add(key)
+    except (OSError, RuntimeError) as exc:
+        raise ReportError(f"cannot resolve report paths: {exc}") from exc
+
+
 def render(predictions_dir: str | Path, out_dir: str | Path, *,
            bootstrap_resamples: int = BOOTSTRAP_RESAMPLES,
            bootstrap_alpha: float = BOOTSTRAP_ALPHA,
@@ -1020,6 +1051,17 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
 
     cells = collect_cells(predictions_dir)
     sorted_keys = _expected_cell_keys(cells)
+
+    fig_dir = out_dir / "figures"
+    table_path = out_dir / "table1.md"
+    summary_path = out_dir / "summary.json"
+    reliability_path = fig_dir / "calibration_reliability.png"
+    risk_path = fig_dir / "selective_risk_curve.png"
+    markdown_path = Path(results_md) if results_md is not None else None
+    output_paths = (table_path, summary_path, reliability_path, risk_path)
+    if markdown_path is not None:
+        output_paths += (markdown_path,)
+    _validate_render_destinations(output_paths, tuple(cell["path"] for cell in cells.values()))
 
     metrics_by_key: dict[tuple, dict] = {}
     for key in sorted(cells):
@@ -1060,12 +1102,11 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
         risk_png = _risk_curve_png_stdlib(f"{group0[0]} {group0[1]}", curves)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    fig_dir = out_dir / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "table1.md").write_text(
+    table_path.write_text(
         render_table1(sorted_keys, metrics_by_key, params), encoding="utf-8")
-    (fig_dir / "calibration_reliability.png").write_bytes(rel_png)
-    (fig_dir / "selective_risk_curve.png").write_bytes(risk_png)
+    reliability_path.write_bytes(rel_png)
+    risk_path.write_bytes(risk_png)
 
     summary = {
         "contract": REPORT_CONTRACT,
@@ -1102,14 +1143,13 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
                   "n/a = predictions exist but the metric is undefined there; "
                   "see per-cell status fields."),
     }
-    (out_dir / "summary.json").write_text(
+    summary_path.write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    if results_md is not None:
-        results_md = Path(results_md)
-        if results_md.parent != Path("."):
-            results_md.parent.mkdir(parents=True, exist_ok=True)
-        table = (out_dir / "table1.md").read_text(encoding="utf-8")
+    if markdown_path is not None:
+        if markdown_path.parent != Path("."):
+            markdown_path.parent.mkdir(parents=True, exist_ok=True)
+        table = table_path.read_text(encoding="utf-8")
         doc = (
             "# PARSEC results (rendered -- contract sections only)\n\n"
             "Status: RENDERED from per-example predictions by "
@@ -1139,5 +1179,5 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
             "- `figures/selective_risk_curve.png` -- risk vs coverage "
             "at 1% FPR, one line per attack (lowest seed).\n"
         )
-        results_md.write_text(doc, encoding="utf-8")
+        markdown_path.write_text(doc, encoding="utf-8")
     return summary
