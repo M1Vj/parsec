@@ -64,6 +64,7 @@ import re
 import struct
 import subprocess
 import sys
+import unicodedata
 import zlib
 from pathlib import Path
 
@@ -1004,18 +1005,22 @@ def _validate_render_destinations(outputs: tuple[Path, ...],
     try:
         resolved_inputs = {p.resolve() for p in inputs}
         input_ids = {key for p in inputs if (key := identity(p)) is not None}
-        resolved_outputs: set[Path] = set()
+        # Treat case or canonical Unicode spelling variants conservatively so
+        # not-yet-created names cannot collide on case-insensitive volumes.
+        resolved_outputs: set[tuple[str, ...]] = set()
         output_ids: set[tuple[int, int]] = set()
         for out in outputs:
             resolved = out.resolve()
+            portable = tuple(unicodedata.normalize("NFC", part).casefold()
+                             for part in resolved.parts)
             key = identity(out)
             if resolved in resolved_inputs or (key is not None and key in input_ids):
                 raise ReportError(f"report output overlaps a prediction input: {out}")
             if ((key is not None and key in output_ids)
-                    or any(resolved == p or resolved in p.parents or p in resolved.parents
+                    or any(portable[:len(p)] == p or p[:len(portable)] == portable
                            for p in resolved_outputs)):
                 raise ReportError(f"report output paths overlap: {out}")
-            resolved_outputs.add(resolved)
+            resolved_outputs.add(portable)
             if key is not None:
                 output_ids.add(key)
     except (OSError, RuntimeError) as exc:
@@ -1036,7 +1041,9 @@ def render(predictions_dir: str | Path, out_dir: str | Path, *,
     prediction files + params: no network, no wall-clock timestamps, no
     randomness beyond the fixed seeds. Returns the summary dict.
     Ambiguous serialized keys in the expected matrix are rejected before
-    metrics are computed or outputs are written.
+    metrics are computed or outputs are written. Planned artifact names that
+    differ only in case or canonical Unicode spelling are also rejected, for
+    portability across filesystems.
     """
     predictions_dir = Path(predictions_dir)
     out_dir = Path(out_dir)
