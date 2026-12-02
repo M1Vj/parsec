@@ -974,12 +974,26 @@ def _has_matplotlib() -> bool:
 # ---------------------------------------------------------------------------
 
 def _git_sha() -> str:
+    """Return the checkout HEAD, not a clean-tree attestation."""
     try:
-        repo = Path(__file__).resolve().parents[2]
-        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo,
-                             capture_output=True, text=True, timeout=10)
+        module = Path(__file__).resolve()
+        repo = module.parents[2]
+        relative = "src/parsec/report.py"
+        if module != repo / relative:
+            return "unknown"
+
+        def git(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(["git", *args], cwd=repo, capture_output=True,
+                                  text=True, timeout=10)
+
+        root = git("rev-parse", "--show-toplevel")
+        if root.returncode != 0 or Path(root.stdout.strip()).resolve() != repo:
+            return "unknown"
+        out = git("rev-parse", "HEAD")
         sha = out.stdout.strip()
-        if out.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", sha):
+        if out.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}", sha):
+            return "unknown"
+        if git("cat-file", "-e", f"{sha}:{relative}").returncode == 0:
             return sha
     except Exception:
         pass
