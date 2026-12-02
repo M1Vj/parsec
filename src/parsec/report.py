@@ -982,17 +982,27 @@ def _git_sha() -> str:
         if module != repo / relative:
             return "unknown"
 
-        def git(*args: str) -> subprocess.CompletedProcess[str]:
-            return subprocess.run(["git", *args], cwd=repo, capture_output=True,
-                                  text=True, timeout=10)
+        # Metadata must describe this checkout, not a calling Git hook's repo.
+        env = {key: value for key, value in os.environ.items()
+               if not key.upper().startswith("GIT_")}
+
+        def git(*args: str) -> subprocess.CompletedProcess[bytes]:
+            return subprocess.run(["git", *args], cwd=repo, env=env,
+                                  capture_output=True, timeout=10)
 
         root = git("rev-parse", "--show-toplevel")
-        if root.returncode != 0 or Path(root.stdout.strip()).resolve() != repo:
+        # Remove the output delimiter, not whitespace in a valid path.
+        root_path = root.stdout.removesuffix(b"\n")
+        if os.name == "nt":
+            root_path = root_path.removesuffix(b"\r")
+        if root.returncode != 0 or Path(os.fsdecode(root_path)).resolve() != repo:
             return "unknown"
         out = git("rev-parse", "HEAD")
-        sha = out.stdout.strip()
-        if out.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        object_id = out.stdout.strip()
+        if out.returncode != 0 or not re.fullmatch(rb"[0-9a-f]{40}|[0-9a-f]{64}",
+                                                   object_id):
             return "unknown"
+        sha = object_id.decode("ascii")
         if git("cat-file", "-e", f"{sha}:{relative}").returncode == 0:
             return sha
     except Exception:

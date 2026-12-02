@@ -1,6 +1,7 @@
 """Report source provenance with real, isolated Git layouts."""
 
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -91,3 +92,47 @@ class ReportProvenanceTests(unittest.TestCase):
         linked = self.root / "linked"
         self.git(repo, "worktree", "add", "-q", "--detach", str(linked), expected)
         self.assertEqual(self.revision(linked / "src/parsec/report.py"), expected)
+
+    def test_checkout_ignores_inherited_git_directory(self):
+        source = self.repository("source")
+        other = self.repository("other")
+        module = self.module_path("source/src/parsec/report.py")
+        self.module_path("other/src/parsec/report.py")
+
+        for repo in (source, other):
+            self.git(repo, "add", "src/parsec/report.py")
+            self.git(repo, "commit", "-qm", f"track module in {repo.name}")
+
+        expected = self.git(source, "rev-parse", "HEAD")
+        other_head = self.git(other, "rev-parse", "HEAD")
+        self.assertNotEqual(expected, other_head)
+        with patch.dict("os.environ", {"GIT_DIR": str(other / ".git")}):
+            self.assertEqual(self.revision(module), expected)
+
+    @unittest.skipIf(os.name == "nt", "Windows does not support trailing-space paths")
+    def test_checkout_path_may_end_in_a_space(self):
+        self.assert_tracked_revision("source ")
+
+    def test_sha256_checkout_reports_its_revision(self):
+        self.assert_tracked_revision("sha256", object_format="sha256")
+
+    def assert_tracked_revision(self, name, *, object_format=None):
+        if object_format is None:
+            repo = self.repository(name)
+        else:
+            repo = self.root / name
+            repo.mkdir()
+            result = subprocess.run(
+                ["git", "-C", str(repo), "init", "-q",
+                 f"--object-format={object_format}"],
+                capture_output=True, text=True,
+            )
+            if result.returncode != 0:
+                self.skipTest(f"Git does not support {object_format} repositories")
+        module = self.module_path(Path(name) / "src/parsec/report.py")
+        self.git(repo, "add", "src/parsec/report.py")
+        self.git(repo, "commit", "-qm", "track module")
+        expected = self.git(repo, "rev-parse", "HEAD")
+        if object_format == "sha256":
+            self.assertEqual(len(expected), 64)
+        self.assertEqual(self.revision(module), expected)
