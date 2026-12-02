@@ -974,12 +974,37 @@ def _has_matplotlib() -> bool:
 # ---------------------------------------------------------------------------
 
 def _git_sha() -> str:
+    """Return the checkout HEAD, not a clean-tree attestation."""
     try:
-        repo = Path(__file__).resolve().parents[2]
-        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo,
-                             capture_output=True, text=True, timeout=10)
-        sha = out.stdout.strip()
-        if out.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", sha):
+        module = Path(__file__).resolve()
+        repo = module.parents[2]
+        relative = "src/parsec/report.py"
+        if module != repo / relative:
+            return "unknown"
+
+        # Metadata must describe this checkout, not a calling Git hook's repo.
+        env = {key: value for key, value in os.environ.items()
+               if not key.upper().startswith("GIT_")}
+
+        def git(*args: str) -> subprocess.CompletedProcess[bytes]:
+            return subprocess.run(["git", *args], cwd=repo, env=env,
+                                  capture_output=True, timeout=10)
+
+        root = git("rev-parse", "--show-toplevel")
+        # Remove the output delimiter, not whitespace in a valid path.
+        root_path = root.stdout.removesuffix(b"\n")
+        if os.name == "nt":
+            root_path = root_path.removesuffix(b"\r")
+        if root.returncode != 0 or Path(os.fsdecode(root_path)).resolve() != repo:
+            return "unknown"
+        out = git("rev-parse", "HEAD")
+        object_id = out.stdout.strip()
+        if out.returncode != 0 or not re.fullmatch(rb"[0-9a-f]{40}|[0-9a-f]{64}",
+                                                   object_id):
+            return "unknown"
+        sha = object_id.decode("ascii")
+        tracked = git("cat-file", "-t", f"{sha}:{relative}")
+        if tracked.returncode == 0 and tracked.stdout.strip() == b"blob":
             return sha
     except Exception:
         pass
