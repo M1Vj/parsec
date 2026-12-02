@@ -20,6 +20,13 @@ class ReportProvenanceTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
+        self.empty_hooks = self.root / "empty-hooks"
+        self.empty_hooks.mkdir()
+
+    @staticmethod
+    def fixture_git_env():
+        return {key: value for key, value in os.environ.items()
+                if not key.upper().startswith("GIT_")}
 
     def git(self, directory, *args):
         return subprocess.check_output(
@@ -28,9 +35,10 @@ class ReportProvenanceTests(unittest.TestCase):
                 "-c", "user.name=Test Fixture",
                 "-c", "user.email=fixture@example.invalid",
                 "-c", "commit.gpgsign=false",
+                "-c", f"core.hooksPath={self.empty_hooks}",
                 *args,
             ],
-            text=True,
+            text=True, env=self.fixture_git_env(),
         ).strip()
 
     def module_path(self, relative_path):
@@ -125,7 +133,7 @@ class ReportProvenanceTests(unittest.TestCase):
             result = subprocess.run(
                 ["git", "-C", str(repo), "init", "-q",
                  f"--object-format={object_format}"],
-                capture_output=True, text=True,
+                capture_output=True, text=True, env=self.fixture_git_env(),
             )
             if result.returncode != 0:
                 self.skipTest(f"Git does not support {object_format} repositories")
@@ -136,3 +144,20 @@ class ReportProvenanceTests(unittest.TestCase):
         if object_format == "sha256":
             self.assertEqual(len(expected), 64)
         self.assertEqual(self.revision(module), expected)
+
+    def test_fixture_git_commands_do_not_modify_an_inherited_repository(self):
+        sentinel = self.repository("sentinel")
+        before = self.git(sentinel, "rev-parse", "HEAD")
+        with patch.dict("os.environ", {"GIT_DIR": str(sentinel / ".git")}):
+            other = self.repository("independent")
+        self.assertEqual(self.git(sentinel, "rev-parse", "HEAD"), before)
+        self.assertNotEqual(self.git(other, "rev-parse", "HEAD"), before)
+
+    def test_head_directory_does_not_establish_module_provenance(self):
+        repo = self.repository("source")
+        marker = self.module_path("source/src/parsec/report.py/marker")
+        self.git(repo, "add", "src/parsec/report.py/marker")
+        self.git(repo, "commit", "-qm", "track a directory, not the module")
+        shutil.rmtree(marker.parent)
+        module = self.module_path("source/src/parsec/report.py")
+        self.assertEqual(self.revision(module), "unknown")

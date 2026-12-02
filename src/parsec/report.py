@@ -1003,7 +1003,8 @@ def _git_sha() -> str:
                                                    object_id):
             return "unknown"
         sha = object_id.decode("ascii")
-        if git("cat-file", "-e", f"{sha}:{relative}").returncode == 0:
+        tracked = git("cat-file", "-t", f"{sha}:{relative}")
+        if tracked.returncode == 0 and tracked.stdout.strip() == b"blob":
             return sha
     except Exception:
         pass
