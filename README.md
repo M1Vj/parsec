@@ -154,6 +154,12 @@ symlink aliases, and different parent traversal are not. Without `--fresh-output
 rerenders to existing separate files still work. A failed render can leave
 partial output in its new directory; inspect it and choose another path to retry.
 
+In a rendered `summary.json`, `versions.git_sha` identifies the checkout HEAD
+when PARSEC runs from its tracked source tree. It does not certify that the
+working tree was clean. A normal package install reports `unknown`. For a
+reproducible run from a locally built package, record the source commit and
+package checksum separately.
+
 For Python callers, `parsec.report.validate_predictions(path)` returns the same
 inventory without printing. It reads the same arrays as rendering, so validation
 is not a constant-memory archive scanner.
