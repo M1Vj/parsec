@@ -1,0 +1,2 @@
+Available,Pilot_Verdict,Pilot_AUROC,ESL_FPR_Base,ESL_FPR_Vel,Rel_ESL_FPR_Cut,Para_ECE_Base,Para_ECE_Vel,Rel_Para_ECE_Cut,Abs_ECE_Gain
+yes,PILOT_PASS,0.9281,0.7953,0.8013,-0.0075,0.2305,0.2374,-0.0301,-0.0069

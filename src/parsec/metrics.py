@@ -41,6 +41,11 @@ __all__ = [
     "coverage_accuracy_curve",
     "average_precision",
     "auroc",
+    "eval_at_fixed_threshold",
+    "aurc",
+    "group_fpr_disparity",
+    "holm_bonferroni",
+    "spearman_rank_corr",
 ]
 
 
@@ -353,3 +358,279 @@ def auroc(y_true, scores) -> float:
     if integrate is None:
         integrate = np.trapz
     return float(integrate(grouped_tp, grouped_fp))
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 additive metrics
+# ---------------------------------------------------------------------------
+
+def eval_at_fixed_threshold(
+    y_true, y_prob, tau: float, coverage: float | None = None
+) -> dict:
+    """Evaluate predictions at a fixed, pre-transferred decision threshold ``tau``.
+
+    Unlike :func:`selective_risk_coverage`, ``tau`` is never fitted on the
+    evaluation sample; it is transferred from a disjoint calibration split
+    (e.g. ``calib_conf``). Predicts positive iff ``y_prob >= tau``. When
+    ``tau == +inf``, no sample is predicted positive (FPR = 0, TPR = 0 when
+    the respective class is non-empty). ``fpr`` / ``tpr`` are NaN when the
+    retained subset contains no negatives / positives.
+    """
+    y = _as_binary_labels(y_true)
+    p = _as_probs(y_prob, y.shape[0])
+    n = y.shape[0]
+    if n == 0:
+        raise ValueError("empty input")
+    tau_f = float(tau)
+    if np.isnan(tau_f):
+        raise ValueError("tau must not be NaN")
+    if coverage is None:
+        mask = np.ones(n, dtype=bool)
+        cov = 1.0
+    else:
+        if isinstance(coverage, (np.float16, np.float32)):
+            coverage = float(coverage)
+        if not 0.0 < coverage <= 1.0:
+            raise ValueError("coverage must be in (0, 1]")
+        conf = np.maximum(p, 1.0 - p)
+        k = max(1, int(round(float(coverage) * n)))
+        keep = np.argsort(-conf, kind="stable")[:k]
+        mask = np.zeros(n, dtype=bool)
+        mask[keep] = True
+        cov = float(mask.mean())
+    yr, pr = y[mask], p[mask]
+    pred = (pr >= tau_f).astype(int)
+    n_pos = int((yr == 1).sum())
+    n_neg = int((yr == 0).sum())
+    risk = float(np.mean(pred != yr))
+    fpr = float(np.mean(pred[yr == 0] == 1)) if n_neg > 0 else float("nan")
+    tpr = float(np.mean(pred[yr == 1] == 1)) if n_pos > 0 else float("nan")
+    return {
+        "tau": tau_f,
+        "coverage": cov,
+        "risk": risk,
+        "fpr": fpr,
+        "tpr": tpr,
+        "n_retained": int(mask.sum()),
+        "n_total": int(n),
+        "n_pos": n_pos,
+        "n_neg": n_neg,
+    }
+
+
+def aurc(y_true, y_prob, conf=None, tau: float = 0.5) -> float:
+    """Exact Area Under the Risk-Coverage curve (AURC).
+
+    Samples are ordered descending by confidence ``conf`` (defaults to
+    ``max(p, 1 - p)``), grouping tied confidence values so equal-confidence
+    items enter together (invariant to row order within ties). Selective risk
+    at threshold ``tau`` is integrated over coverage in ``(0, 1]`` with
+    exact group-mass weighting:
+
+        AURC = sum_g (m_g / n) * risk(c >= c_g)
+
+    For unique confidences this reduces to the canonical discrete estimator
+    ``(1 / n) * sum_{k=1}^n risk(k / n)``. Lower is better.
+    """
+    y = _as_binary_labels(y_true)
+    p = _as_probs(y_prob, y.shape[0])
+    n = y.shape[0]
+    if n == 0:
+        raise ValueError("empty input")
+    tau_f = float(tau)
+    if np.isnan(tau_f):
+        raise ValueError("tau must not be NaN")
+    if conf is None:
+        c = np.maximum(p, 1.0 - p)
+    else:
+        c = np.asarray(conf, dtype=float)
+        if c.ndim != 1 or c.shape[0] != n:
+            raise ValueError(f"conf must be 1-D with length {n}, got shape {c.shape}")
+        if not np.all(np.isfinite(c)):
+            raise ValueError("conf must be finite")
+    err = ((p >= tau_f).astype(int) != y).astype(float)
+    order = np.argsort(-c, kind="stable")
+    c_sorted = c[order]
+    err_sorted = err[order]
+    group_end = np.flatnonzero(np.concatenate([c_sorted[:-1] != c_sorted[1:], [True]]))
+    group_starts = np.concatenate([[0], group_end[:-1] + 1])
+    group_sizes = (group_end - group_starts + 1).astype(float)
+    cum_n = (group_end + 1).astype(float)
+    cum_err = np.cumsum(err_sorted)[group_end]
+    group_risk = cum_err / cum_n
+    return float(np.sum((group_sizes / float(n)) * group_risk))
+
+
+def group_fpr_disparity(
+    y_true,
+    y_prob,
+    groups,
+    tau: float,
+    abstain_mask=None,
+    ref_group=None,
+) -> dict:
+    """Per-group human FPR and worst-vs.-best / reference disparity at fixed ``tau``.
+
+    When ``abstain_mask`` is provided, abstained examples are not predicted
+    positive (i.e. ``pred_pos = (y_prob >= tau) & (~abstain_mask)``) and each
+    group entry includes ``abstain_rate``.
+    """
+    y = _as_binary_labels(y_true)
+    p = _as_probs(y_prob, y.shape[0])
+    n = y.shape[0]
+    if n == 0:
+        raise ValueError("empty input")
+    g = np.asarray(groups)
+    if g.ndim != 1 or g.shape[0] != n:
+        raise ValueError(f"groups must be 1-D with length {n}, got shape {g.shape}")
+    tau_f = float(tau)
+    if np.isnan(tau_f):
+        raise ValueError("tau must not be NaN")
+    if abstain_mask is not None:
+        abst = np.asarray(abstain_mask, dtype=bool)
+        if abst.ndim != 1 or abst.shape[0] != n:
+            raise ValueError(f"abstain_mask must be 1-D with length {n}, got shape {abst.shape}")
+        pred_pos = (p >= tau_f) & (~abst)
+    else:
+        abst = None
+        pred_pos = p >= tau_f
+
+    uniq_raw = np.unique(g)
+    per_group: dict = {}
+    finite_fprs: list[tuple[object, float]] = []
+    for raw_key in uniq_raw:
+        key = raw_key.item() if isinstance(raw_key, np.generic) else raw_key
+        m = g == raw_key
+        yg = y[m]
+        pg = pred_pos[m]
+        n_neg = int((yg == 0).sum())
+        n_pos = int((yg == 1).sum())
+        fpr = float(np.mean(pg[yg == 0])) if n_neg > 0 else float("nan")
+        tpr = float(np.mean(pg[yg == 1])) if n_pos > 0 else float("nan")
+        entry = {
+            "n": int(m.sum()),
+            "n_neg": n_neg,
+            "n_pos": n_pos,
+            "fpr": fpr,
+            "tpr": tpr,
+        }
+        if abst is not None:
+            entry["abstain_rate"] = float(np.mean(abst[m]))
+        per_group[key] = entry
+        if np.isfinite(fpr):
+            finite_fprs.append((key, fpr))
+
+    if finite_fprs:
+        worst_group, worst_fpr = max(finite_fprs, key=lambda kv: (kv[1], str(kv[0])))
+        best_group, best_fpr = min(finite_fprs, key=lambda kv: (kv[1], str(kv[0])))
+        max_min_gap = float(worst_fpr - best_fpr)
+    else:
+        worst_group, worst_fpr = None, float("nan")
+        best_group, best_fpr = None, float("nan")
+        max_min_gap = float("nan")
+
+    out: dict = {
+        "tau": tau_f,
+        "groups": per_group,
+        "worst_group": worst_group,
+        "worst_fpr": float(worst_fpr),
+        "best_group": best_group,
+        "best_fpr": float(best_fpr),
+        "max_min_gap": float(max_min_gap),
+    }
+    if ref_group is not None:
+        if ref_group not in per_group:
+            raise ValueError(f"ref_group {ref_group!r} not found in groups {list(per_group)}")
+        ref_fpr = float(per_group[ref_group]["fpr"])
+        ref_gap = float(worst_fpr - ref_fpr) if (np.isfinite(worst_fpr) and np.isfinite(ref_fpr)) else float("nan")
+        out["ref_group"] = ref_group
+        out["ref_fpr"] = ref_fpr
+        out["ref_gap"] = ref_gap
+    return out
+
+
+def holm_bonferroni(p_values, alpha: float = 0.05) -> dict:
+    """Step-down Holm-Bonferroni FWER adjustment preserving input order or keys.
+
+    Accepts either a mapping ``{name: p_value}`` or a 1-D sequence of p-values.
+    Adjusted p-values are monotonically enforced in sorted order and clipped to
+    ``[0, 1]``. Rejection uses ``adjusted_p <= alpha``.
+    """
+    alpha_f = float(alpha)
+    if not (np.isfinite(alpha_f) and 0.0 < alpha_f < 1.0):
+        raise ValueError(f"alpha must be finite in (0, 1), got {alpha!r}")
+    is_mapping = isinstance(p_values, dict) or hasattr(p_values, "items")
+    if is_mapping:
+        keys = list(p_values.keys())
+        raw = np.asarray([float(p_values[k]) for k in keys], dtype=float)
+    else:
+        keys = None
+        raw = np.asarray(p_values, dtype=float)
+        if raw.ndim != 1:
+            raise ValueError(f"p_values must be 1-D or a mapping, got shape {raw.shape}")
+    m = raw.size
+    if m == 0:
+        if is_mapping:
+            return {"raw_p": {}, "adjusted_p": {}, "reject": {}, "alpha": alpha_f}
+        return {"raw_p": [], "adjusted_p": [], "reject": [], "alpha": alpha_f}
+    if not np.all(np.isfinite(raw)) or np.any(raw < 0.0) or np.any(raw > 1.0):
+        raise ValueError("all p_values must be finite and in [0, 1]")
+
+    order = np.argsort(raw, kind="stable")
+    multipliers = np.arange(m, 0, -1, dtype=float)
+    adj_sorted = np.minimum(1.0, np.maximum.accumulate(raw[order] * multipliers))
+    adj = np.empty(m, dtype=float)
+    adj[order] = adj_sorted
+    rej = adj <= alpha_f
+
+    if is_mapping:
+        return {
+            "raw_p": {k: float(raw[i]) for i, k in enumerate(keys)},
+            "adjusted_p": {k: float(adj[i]) for i, k in enumerate(keys)},
+            "reject": {k: bool(rej[i]) for i, k in enumerate(keys)},
+            "alpha": alpha_f,
+        }
+    return {
+        "raw_p": [float(v) for v in raw],
+        "adjusted_p": [float(v) for v in adj],
+        "reject": [bool(v) for v in rej],
+        "alpha": alpha_f,
+    }
+
+
+def _average_ranks(arr: np.ndarray) -> np.ndarray:
+    """1-based average ranks with exact tie handling (pure NumPy)."""
+    n = arr.size
+    order = np.argsort(arr, kind="mergesort")
+    sorted_a = arr[order]
+    ranks_sorted = np.empty(n, dtype=float)
+    change = np.flatnonzero(np.concatenate([[True], sorted_a[1:] != sorted_a[:-1], [True]]))
+    for start, end in zip(change[:-1], change[1:]):
+        avg_rank = 0.5 * (start + (end - 1)) + 1.0
+        ranks_sorted[start:end] = avg_rank
+    ranks = np.empty(n, dtype=float)
+    ranks[order] = ranks_sorted
+    return ranks
+
+
+def spearman_rank_corr(x, y) -> float:
+    """Pure-NumPy Spearman rank correlation with average-rank tie handling.
+
+    Returns NaN if fewer than 2 samples or if either input is constant.
+    """
+    xa = np.asarray(x, dtype=float)
+    ya = np.asarray(y, dtype=float)
+    if xa.ndim != 1 or ya.ndim != 1 or xa.shape[0] != ya.shape[0]:
+        raise ValueError(f"x and y must be 1-D arrays of equal length, got {xa.shape} and {ya.shape}")
+    if not (np.all(np.isfinite(xa)) and np.all(np.isfinite(ya))):
+        raise ValueError("x and y must be finite")
+    if xa.size < 2:
+        return float("nan")
+    rx = _average_ranks(xa)
+    ry = _average_ranks(ya)
+    dx = rx - rx.mean()
+    dy = ry - ry.mean()
+    denom = float(np.sqrt(np.sum(dx * dx) * np.sum(dy * dy)))
+    if denom == 0.0:
+        return float("nan")
+    return float(np.clip(np.sum(dx * dy) / denom, -1.0, 1.0))

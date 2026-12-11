@@ -1,0 +1,17 @@
+{
+  "auroc_delta_ppl_rank": 0.91693,
+  "auroc_gate_metric": 0.92814,
+  "auroc_linear_cv": 0.92814,
+  "auroc_velocity_rank": 0.83949,
+  "backbone_ckpt": "/content/parsec_work/ckpt/mbert_large_clean_fit_s42",
+  "gate_passed": true,
+  "m": 4,
+  "micro_paraphraser": "Qwen/Qwen3-4B",
+  "n_ai_paraphrase": 500,
+  "n_esl": 500,
+  "ppl_model": "Qwen/Qwen2.5-1.5B",
+  "stage": "W6_pilot",
+  "threshold": 0.6,
+  "timestamp_utc": "2026-12-06T21:40:11.717603+00:00",
+  "verdict": "PILOT_PASS"
+}

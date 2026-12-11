@@ -1,17 +1,34 @@
 cff-version: 1.2.0
 title: "PARSEC: Paraphrase-Resilient, Abstaining, Calibrated decision heads for machine-generated text"
-message: "If you use this software, please cite it as below."
+message: "If you use this software, please cite it using the metadata from this file."
 type: software
 authors:
-  - family-names: Mabansag
-    given-names: Vj
+  - family-names: "Mabansag"
+    given-names: "Vj Formaran"
+    alias: "M1Vj"
+    orcid: "https://orcid.org/0009-0003-3716-3129"
+abstract: >-
+  PARSEC provides pure-NumPy post-hoc calibration (temperature scaling, Platt,
+  Dirichlet, PAVA isotonic, monotone logistic spline, static QATS, and
+  Dose- & Quantile-Adaptive Temperature Scaling D-QATS), shift-aware and
+  style-stratified conformal abstention (SS-MCP, PS-WCP, SS-WCP, and
+  length-binned MCP), cluster/paired bootstrap inference, and deterministic
+  SHA-256-verified reporting for machine-generated text detectors under
+  paraphrase and ESL subgroup shift.
 license: Apache-2.0
 version: 0.1.0
-date-released: 2026-10-04
+date-released: "2026-12-04"
 repository-code: "https://github.com/M1Vj/parsec"
+url: "https://github.com/M1Vj/parsec"
 keywords:
   - ai-generated-text-detection
+  - machine-generated-text
   - calibration
+  - temperature-scaling
   - selective-classification
   - conformal-prediction
+  - mondrian-conformal-prediction
+  - weighted-conformal-prediction
   - paraphrase-robustness
+  - esl-fairness
+  - covariate-shift

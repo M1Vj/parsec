@@ -4,10 +4,34 @@
 *.parquet
 .DS_Store
 
-# Generated experiment slices/caches (regenerate, never commit).
-*.parquet
-.DS_Store
-
-# Python interpreter bytecode (generated from the tracked source).
+# Python interpreter bytecode, packaging, test caches, and local environments.
 __pycache__/
 *.py[co]
+*.egg-info/
+src/parsec.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+uv.lock
+
+# Phase 2 heavy artifacts: raw embeddings, model checkpoints, and ephemeral scratch.
+# Only compact float32 logits, PCA-32 projections, manifests, tables, and figures (< 50 MB) are committed.
+results/phase2/embeddings/
+results/phase2/checkpoints/
+results/phase2/scratch/
+results/phase2/data/
+results/phase2/trajectories/
+results/phase2/velocity_texts/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+*.h5
+
