@@ -418,13 +418,20 @@
     "P2-F4": {
       "evidence": {
         "ai_abstention_in_esl_strata": 0.00025,
-        "beats_length_mcp": true,
+        "beats_length_mcp": false,
         "clean_ai_tpr_loss": 0.0,
+        "global_esl_vs_native_gap_signed": -0.0177986732489972,
+        "length_mcp_esl_vs_native_gap_abs": 0.27238961038961035,
+        "length_mcp_esl_vs_native_gap_signed": 0.27238961038961035,
+        "length_mcp_worst_esl_fpr": 0.7103896103896103,
         "neg_ctrl_abstention": 0.0004027386226339106,
         "neg_ctrl_fpr": 0.7847362062021748,
+        "p_comparator": "global_split",
         "p_key": "P2-F4",
         "primary_run": "mbert_large_clean_fit_s42",
         "rel_gap_reduction": 0.0,
+        "ss_mcp_esl_vs_native_gap_abs": 0.0177986732489972,
+        "ss_mcp_esl_vs_native_gap_signed": -0.0177986732489972,
         "typo_extra_fn": 0.0,
         "worst_esl_fpr": 0.9477013267510028
       },
@@ -470,14 +477,28 @@
       "evidence": {
         "dirty_frozen_files": [],
         "forbidden_import_violations": [],
+        "phase1_base_ref": "9f74c20776cbc7c9e5ebd04c2b1bf5761a3c6c94",
+        "phase1_check_status": "ok",
         "phase1_frozen_clean": true,
         "pure_numpy_core": true,
+        "pure_numpy_core_status": "ok",
         "pytest_passed": true,
-        "storage_hygiene_ok": true
+        "pytest_returncode": 0,
+        "pytest_status": "passed",
+        "pytest_verified": true,
+        "storage_hygiene_ok": false,
+        "storage_hygiene_status": "exceeds_storage_limit",
+        "storage_limit_bytes": 50000000,
+        "storage_snapshot_commit": "06cf1fa1903f31f473579d9323ae6218b12a782b",
+        "tracked_forbidden_storage_files": [],
+        "tracked_results_phase2_bytes": 329653637,
+        "tracked_results_phase2_files": 50,
+        "tracked_results_phase2_mb": 329.653637,
+        "unignored_required_dirs": []
       },
       "hypothesis": "Engineering & Phase 1 Preservation Gate",
-      "reason": "all_engineering_checks_passed",
-      "status": "pass"
+      "reason": "engineering_check_failed",
+      "status": "fail"
     }
   },
   "h4_velocity": {

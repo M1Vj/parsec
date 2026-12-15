@@ -758,17 +758,30 @@ def build_template_context(
         primary_mbert = runs.get(primary_mbert_id)
     primary_kev_id, primary_kev = select_primary_run(runs, "kev_fitted")
 
-    # Gate counts & Holm summary
+    # Gate counts & Holm summary (separate 5-test primary gate family vs pooled per-run diagnostic family)
     statuses = [str((gates.get(f"P2-F{i}") or {}).get("status", "not_yet_run")) for i in range(1, 8)]
     holm = summary.get("holm_bonferroni") or {}
+    gate_rej_map = _get_nested(holm, "gate_family", "reject") or {}
+    holm_gate_total = len(gate_rej_map) if isinstance(gate_rej_map, dict) else 0
+    holm_gate_rejected = sum(1 for v in gate_rej_map.values() if bool(v)) if isinstance(gate_rej_map, dict) else 0
+
     holm_all_tests = _get_nested(holm, "all_confirmatory", "tests")
     if isinstance(holm_all_tests, dict):
         holm_total = len(holm_all_tests)
         holm_rejected = sum(1 for v in holm_all_tests.values() if bool(v.get("reject")))
     else:
-        rej_map = _get_nested(holm, "gate_family", "reject") or holm.get("reject") or {}
+        rej_map = gate_rej_map or holm.get("reject") or {}
         holm_total = len(rej_map) if isinstance(rej_map, dict) else 0
         holm_rejected = sum(1 for v in rej_map.values() if bool(v)) if isinstance(rej_map, dict) else 0
+
+    n_resamples_raw = config.get("n_resamples", config.get("bootstrap_resamples"))
+    n_resamples_int = int(n_resamples_raw) if _is_finite_number(n_resamples_raw) and int(n_resamples_raw) > 0 else None
+    holm_floor_p_raw = (2.0 / (n_resamples_int + 1)) if n_resamples_int is not None else None
+    holm_floor_product = (
+        min(1.0, holm_total * holm_floor_p_raw)
+        if (holm_floor_p_raw is not None and holm_total > 0)
+        else None
+    )
 
     ctx: Dict[str, str] = {
         "SUMMARY_CONTRACT": str(summary.get("contract", "unknown")),
@@ -789,8 +802,12 @@ def build_template_context(
         "GATES_KILLED_COUNT": str(sum(1 for s in statuses if s == "kill")),
         "GATES_FAILED_COUNT": str(sum(1 for s in statuses if s == "fail")),
         "GATES_PENDING_COUNT": str(sum(1 for s in statuses if s == "not_yet_run")),
+        "HOLM_GATE_TESTS_TOTAL": str(holm_gate_total),
+        "HOLM_GATE_TESTS_REJECTED": str(holm_gate_rejected),
         "HOLM_TESTS_TOTAL": str(holm_total),
         "HOLM_TESTS_REJECTED": str(holm_rejected),
+        "HOLM_FLOOR_P_RAW": fmt_num(holm_floor_p_raw),
+        "HOLM_FLOOR_PRODUCT": fmt_num(holm_floor_product),
     }
 
     # Per-gate tokens
@@ -828,6 +845,7 @@ def build_template_context(
             kev_gap = float(mt) - float(kt)
 
     m_uni = _get_nested(primary_mbert or {}, "unicode_norm_audit", "by_attack") or {}
+    seed_aggs = compute_seed_aggregates(summary)
 
     ctx.update({
         "H1_CLEAN_BEST_ECE": fmt_num(clean_best_ece),
@@ -848,6 +866,10 @@ def build_template_context(
             f2_ev.get("kev_ood_tpr_1pct", _get_nested(k_st, "eval_clean_ood", "transferred_1pct", "tpr"))
         ),
         "H1_KEV_OOD_TPR_GAP": fmt_num(kev_gap),
+        "H1_KEV_S1337_CLEAN_ECE": fmt_num(_get_nested(runs, "kev_fitted_clean_fit_s1337", "h1_strata", "eval_clean_id", "ece_db")),
+        "H1_KEV_S2026_CLEAN_ECE": fmt_num(_get_nested(runs, "kev_fitted_clean_fit_s2026", "h1_strata", "eval_clean_id", "ece_db")),
+        "H1_KEV_CLEAN_FIT_ECE_MEAN_STD": fmt_mean_std(_get_nested(seed_aggs, "kev_fitted_clean_fit", "h1_strata", "eval_clean_id", "ece_db")),
+        "H1_KEV_PARA_AUG_ECE_MEAN_STD": fmt_mean_std(_get_nested(seed_aggs, "kev_fitted_para_aug", "h1_strata", "eval_clean_id", "ece_db")),
         "H1_UNICODE_PRIMARY_HOMOGLYPH_RAW_TPR": fmt_num(_get_nested(m_uni, "homoglyph", "raw", "transferred_1pct", "tpr")),
         "H1_UNICODE_PRIMARY_HOMOGLYPH_NFKC_TPR": fmt_num(_get_nested(m_uni, "homoglyph", "nfkc", "transferred_1pct", "tpr")),
         "H1_UNICODE_PRIMARY_ZWS_RAW_TPR": fmt_num(_get_nested(m_uni, "zero_width_space", "raw", "transferred_1pct", "tpr")),
@@ -866,6 +888,9 @@ def build_template_context(
         "H2_TSCALE_OOD_ECE": fmt_num(_get_nested(h2_cals, "global_tscale", "overall_ood_traj", "ece_db")),
         "H2_TSCALE_OOD_BRIER": fmt_num(_get_nested(h2_cals, "global_tscale", "overall_ood_traj", "brier")),
         "H2_SQATS_OOD_ECE": fmt_num(_get_nested(h2_cals, "static_qats", "overall_ood_traj", "ece_db")),
+        "H2_PLATT_OOD_ECE": fmt_num(_get_nested(h2_cals, "platt", "overall_ood_traj", "ece_db")),
+        "H2_SPLINE_OOD_ECE": fmt_num(_get_nested(h2_cals, "spline", "overall_ood_traj", "ece_db")),
+        "H2_ISOTONIC_OOD_ECE": fmt_num(_get_nested(h2_cals, "isotonic", "overall_ood_traj", "ece_db")),
         "H2_REL_ECE_VS_TEMP": fmt_num(f3_ev.get("rel_ece_vs_temp", h2.get("rel_ece_vs_temp"))),
         "H2_REL_BRIER_VS_TEMP": fmt_num(f3_ev.get("rel_brier_vs_temp", h2.get("rel_brier_vs_temp"))),
         "H2_REL_ECE_VS_STATIC_QATS": fmt_num(f3_ev.get("rel_ece_vs_static_qats", h2.get("rel_ece_vs_static_qats"))),
@@ -884,14 +909,20 @@ def build_template_context(
     h3a_v = h3a.get("variants") or {}
     f4_ev = _get_nested(gates, "P2-F4", "evidence") or {}
     sel_k = _get_nested(h3a_v, "ss_mcp_h3a", "p0_1_guard", "selected_k")
+    ss_wcp_h3a = h3a_v.get("ss_wcp_full") or h3a_v.get("ps_wcp_h3b") or {}
     ctx.update({
         "H3A_SELECTED_K": str(sel_k) if sel_k is not None else "n/a",
         "H3A_GLOBAL_WORST_ESL_FPR": fmt_num(_get_nested(h3a_v, "global_split", "worst_esl_fpr")),
         "H3A_LENGTH_MCP_WORST_ESL_FPR": fmt_num(_get_nested(h3a_v, "length_mcp_2505_05084", "worst_esl_fpr")),
+        "H3A_LENGTH_MCP_REF_GAP": fmt_num(_get_nested(h3a_v, "length_mcp_2505_05084", "esl_disparity", "ref_gap")),
+        "H3A_LENGTH_MCP_NEG_CTRL_FPR": fmt_num(_get_nested(h3a_v, "length_mcp_2505_05084", "neg_ctrl_fpr")),
         "H3A_SS_MCP_WORST_ESL_FPR": fmt_num(
             f4_ev.get("worst_esl_fpr", _get_nested(h3a_v, "ss_mcp_h3a", "worst_esl_fpr"))
         ),
         "H3A_SS_MCP_WORST_ESL_GROUP": str(_get_nested(h3a_v, "ss_mcp_h3a", "worst_esl_group") or "n/a"),
+        "H3A_SS_MCP_REF_GROUP": str(_get_nested(h3a_v, "ss_mcp_h3a", "esl_disparity", "ref_group") or "n/a"),
+        "H3A_SS_MCP_REF_FPR": fmt_num(_get_nested(h3a_v, "ss_mcp_h3a", "esl_disparity", "ref_fpr")),
+        "H3A_SS_MCP_REF_GAP": fmt_num(_get_nested(h3a_v, "ss_mcp_h3a", "esl_disparity", "ref_gap")),
         "H3A_REL_GAP_REDUCTION": fmt_num(f4_ev.get("rel_gap_reduction")),
         "H3A_BEATS_LENGTH_MCP": fmt_bool(f4_ev.get("beats_length_mcp")),
         "H3A_CLEAN_AI_TPR_LOSS": fmt_num(f4_ev.get("clean_ai_tpr_loss")),
@@ -902,6 +933,17 @@ def build_template_context(
             f4_ev.get("neg_ctrl_fpr", _get_nested(h3a_v, "ss_mcp_h3a", "neg_ctrl_fpr"))
         ),
         "H3A_TYPO_EXTRA_FN": fmt_num(f4_ev.get("typo_extra_fn", h3a.get("typo_extra_fn"))),
+        "H3A_SS_WCP_WORST_ESL_FPR": fmt_num(ss_wcp_h3a.get("worst_esl_fpr")),
+        "H3A_SS_WCP_ESL_ABSTENTION": fmt_num(ss_wcp_h3a.get("esl_abstain_rate")),
+        "H3A_SS_WCP_ESL_UNBOUNDED": fmt_num(ss_wcp_h3a.get("esl_unbounded_frac")),
+        "H3A_SS_WCP_NEG_CTRL_FPR": fmt_num(ss_wcp_h3a.get("neg_ctrl_fpr")),
+        "H3A_SS_WCP_NEG_CTRL_ABSTENTION": fmt_num(ss_wcp_h3a.get("neg_ctrl_abstain_rate")),
+        "H3A_MBERT_S1337_SS_WCP_ESL_FPR": fmt_num(
+            _get_nested(runs, "mbert_large_clean_fit_s1337", "h3_conformal", "h3a_esl_fairness", "variants", "ss_wcp_full", "worst_esl_fpr")
+        ),
+        "H3A_MBERT_S2026_SS_WCP_ESL_FPR": fmt_num(
+            _get_nested(runs, "mbert_large_clean_fit_s2026", "h3_conformal", "h3a_esl_fairness", "variants", "ss_wcp_full", "worst_esl_fpr")
+        ),
     })
 
     # H3b metrics

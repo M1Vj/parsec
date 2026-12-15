@@ -12,7 +12,7 @@ AI coding and research agents were heavily involved across ideation/literature r
 | --- | --- |
 | Report Contract | `parsec-phase2-w7-v2` |
 | Summary File | [`summary_p2.json`](../../results/phase2/summary_p2.json) |
-| Summary SHA-256 | `2c9ad586493ae388a97934f9e83d27abbb2c6fe4d6f5a5d2873ce05fc15d44d4` |
+| Summary SHA-256 | `6f9c5d64c3073aae904ff2448f0042c8ee31154df2536698822296e3f38bf68d` |
 | Evaluated Backbone Runs (`total` / `RAID-OOD-eligible`) | `19` / `18` |
 | RAID-OOD Barred Runs (Contamination Guard) | `ext_desklib` |
 | Canonical Primary `ModernBERT-large` Run | `mbert_large_clean_fit_s42` |
@@ -28,8 +28,8 @@ AI coding and research agents were heavily involved across ideation/literature r
 
 ## 1. Pre-Registered Falsification Gate Scorecard (`P2-F1`–`P2-F7`)
 
-- **Gate Tally:** `2` passed, `4` killed, `1` failed, `0` pending (`not_yet_run`).
-- **Holm-Bonferroni FWER ($\alpha_{\text{FWER}} = 0.05$):** `0` of `114` confirmatory tests rejected after step-down FWER adjustment.
+- **Gate Tally:** `1` passed, `4` killed, `2` failed, `0` pending (`not_yet_run`).
+- **Holm-Bonferroni FWER ($\alpha_{\text{FWER}} = 0.05$):** `4` of `5` primary gate-family tests rejected (`p_holm` in the gate table below); `0` of `114` pooled per-run diagnostic tests rejected after step-down FWER adjustment (`n_resamples=2000` Monte Carlo floor `0.0010`, step-down product `0.1139`).
 
 | Gate  | Hypothesis                                    | Status | Reason                                                | p_raw  | p_holm |
 | ----- | --------------------------------------------- | ------ | ----------------------------------------------------- | ------ | ------ |
@@ -39,7 +39,7 @@ AI coding and research agents were heavily involved across ideation/literature r
 | P2-F4 | H3a (SS-MCP ESL Fairness + Negative Control)  | kill   | ss_mcp_kill_criterion_triggered                       | 1.0000 | 1.0000 |
 | P2-F5 | H3b (PS-WCP / Composed SS-WCP Shift Coverage) | fail   | ps_wcp_below_pass_threshold                           | 0.0010 | 0.0050 |
 | P2-F6 | H4 (Manifold Contraction Physics Booster)     | kill   | latency_unjustified_kill                              | 0.0010 | 0.0050 |
-| P2-F7 | Engineering & Phase 1 Preservation Gate       | pass   | all_engineering_checks_passed                         | n/a    | n/a    |
+| P2-F7 | Engineering & Phase 1 Preservation Gate       | fail   | engineering_check_failed                              | n/a    | n/a    |
 
 ### 1.1 Complete Holm-Bonferroni Confirmatory Family
 
@@ -426,10 +426,10 @@ Per the pre-registered P0-2 policy (`train_normalize: false`), training never ap
 
 ## 4. Pillar 3 (H3a): Style-Stratified Mondrian (`SS-MCP`) ESL Fairness & Negative Control
 
-- **Gate `P2-F4` (H3a `SS-MCP` ESL Fairness + Negative Control):** status `kill` (`p_raw=1.0000`, `p_holm=1.0000`, reason: `ss_mcp_kill_criterion_triggered`).
+- **Gate `P2-F4` (H3a `SS-MCP` ESL Fairness + Negative Control):** status `kill` (`p_raw=1.0000`, `p_holm=1.0000`, reason: `ss_mcp_kill_criterion_triggered`). The archived p-value compares SS-MCP with Global Split. No paired test against Length-MCP is recorded.
 - **Primary Run (`mbert_large_clean_fit_s42`) Headlines ($\alpha = 0.01$, P0-1 selected `K = 1`):**
   - Worst-group ESL FPR: Global Split `0.9477` vs. Length-MCP (`arXiv:2505.05084`) `0.7104` vs. `SS-MCP` `0.9477` (worst group: `ellipse_ell`).
-  - Relative ESL-vs-Native FPR gap reduction: `0.0000`; beats 1D Length-MCP: `true`.
+  - Relative ESL-vs-Native FPR gap reduction: `0.0000`. The original clipped gap was `0.0000` for SS-MCP and `0.2724` for Length-MCP. Length-MCP had lower worst-group ESL and negative-control false-positive rates.
   - Clean AI TPR loss: `0.0000`; `perplexity_misspelling` extra FN: `0.0000`.
   - Native-Academic Negative Control (`PERSUADE 2.0` native + `LOCNESS N.dev` + RAID `abstracts`/`poetry`): abstention rate `0.0004`, FPR `0.7847`.
 
@@ -851,7 +851,7 @@ Per the pre-registered P0-2 policy (`train_normalize: false`), training never ap
 
 ## 7. Engineering Gate (`P2-F7`) & Automated Verification
 
-- **Gate `P2-F7` (Engineering & Phase 1 Preservation):** status `pass` (reason: `all_engineering_checks_passed`).
+- **Gate `P2-F7` (Engineering & Phase 1 Preservation):** status `fail` (reason: `engineering_check_failed`). The 23 archived prediction files alone total 320.3 MB. The registered limit was 50 MB. The original implementation assumed both storage and test success. The corrected gate requires evidence for each condition.
 - **Deterministic Re-Render & Strict Number Audit:**
 
 ```bash

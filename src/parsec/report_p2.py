@@ -790,7 +790,7 @@ def evaluate_phase2_gates(
         }
     else:
         rel_gap = float(f4["rel_gap_reduction"])
-        beats_len = bool(f4["beats_length_mcp"])
+        beats_len = f4["beats_length_mcp"] is True
         worst_esl = float(f4["worst_esl_fpr"])
         ai_tpr_loss = float(f4["clean_ai_tpr_loss"])
         neg_abst = float(f4["neg_ctrl_abstention"])
@@ -808,7 +808,8 @@ def evaluate_phase2_gates(
             and ai_tpr_loss <= 0.10
             and neg_abst <= 0.12
             and neg_fpr <= 0.015
-            and (p_key not in raw_p or p_sig(p_key))
+            and p_sig(p_key)
+            and f4.get("p_comparator") == "length_mcp_2505_05084"
         ):
             status = "pass"
             reason = "ss_mcp_passes_fairness_and_negative_control"
@@ -900,14 +901,12 @@ def evaluate_phase2_gates(
         gates["P2-F7"] = {
             "hypothesis": "Engineering & Phase 1 Preservation Gate",
             "status": "not_yet_run",
-            "missing": ["phase1_frozen_clean", "pytest_passed", "pure_numpy_core"],
+            "missing": ["phase1_frozen_clean", "pytest_passed", "pure_numpy_core", "storage_hygiene_ok"],
         }
     else:
         checks = [
-            bool(f7.get("phase1_frozen_clean", False)),
-            bool(f7.get("pytest_passed", False)),
-            bool(f7.get("pure_numpy_core", False)),
-            bool(f7.get("storage_hygiene_ok", True)),
+            f7.get(key) is True
+            for key in ("phase1_frozen_clean", "pytest_passed", "pure_numpy_core", "storage_hygiene_ok")
         ]
         gates["P2-F7"] = {
             "hypothesis": "Engineering & Phase 1 Preservation Gate",

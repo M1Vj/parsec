@@ -306,4 +306,4 @@
 | P2-F4 | H3a (SS-MCP ESL Fairness + Negative Control)  | kill   | n/a           | ss_mcp_kill_criterion_triggered                       | 1.0000 | 1.0000 |
 | P2-F5 | H3b (PS-WCP / Composed SS-WCP Shift Coverage) | fail   | n/a           | ps_wcp_below_pass_threshold                           | 0.0010 | 0.0050 |
 | P2-F6 | H4 (Manifold Contraction Physics Booster)     | kill   | PILOT_PASS    | latency_unjustified_kill                              | 0.0010 | 0.0050 |
-| P2-F7 | Engineering & Phase 1 Preservation Gate       | pass   | n/a           | all_engineering_checks_passed                         | n/a    | n/a    |
+| P2-F7 | Engineering & Phase 1 Preservation Gate       | fail   | n/a           | engineering_check_failed                              | n/a    | n/a    |

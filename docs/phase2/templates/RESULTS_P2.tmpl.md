@@ -29,7 +29,7 @@ AI coding and research agents were heavily involved across ideation/literature r
 ## 1. Pre-Registered Falsification Gate Scorecard (`P2-F1`–`P2-F7`)
 
 - **Gate Tally:** `{{GATES_PASSED_COUNT}}` passed, `{{GATES_KILLED_COUNT}}` killed, `{{GATES_FAILED_COUNT}}` failed, `{{GATES_PENDING_COUNT}}` pending (`not_yet_run`).
-- **Holm-Bonferroni FWER ($\alpha_{\text{FWER}} = {{ALPHA_FWER}}$):** `{{HOLM_TESTS_REJECTED}}` of `{{HOLM_TESTS_TOTAL}}` confirmatory tests rejected after step-down FWER adjustment.
+- **Holm-Bonferroni FWER ($\alpha_{\text{FWER}} = {{ALPHA_FWER}}$):** `{{HOLM_GATE_TESTS_REJECTED}}` of `{{HOLM_GATE_TESTS_TOTAL}}` primary gate-family tests rejected (`p_holm` in the gate table below); `{{HOLM_TESTS_REJECTED}}` of `{{HOLM_TESTS_TOTAL}}` pooled per-run diagnostic tests rejected after step-down FWER adjustment (`n_resamples={{BOOTSTRAP_RESAMPLES}}` Monte Carlo floor `{{HOLM_FLOOR_P_RAW}}`, step-down product `{{HOLM_FLOOR_PRODUCT}}`).
 
 {{TABLE_GATES}}
 
@@ -81,10 +81,10 @@ Per the pre-registered P0-2 policy (`train_normalize: false`), training never ap
 
 ## 4. Pillar 3 (H3a): Style-Stratified Mondrian (`SS-MCP`) ESL Fairness & Negative Control
 
-- **Gate `P2-F4` (H3a `SS-MCP` ESL Fairness + Negative Control):** status `{{GATE_P2_F4_STATUS}}` (`p_raw={{GATE_P2_F4_P_RAW}}`, `p_holm={{GATE_P2_F4_P_HOLM}}`, reason: `{{GATE_P2_F4_REASON}}`).
+- **Gate `P2-F4` (H3a `SS-MCP` ESL Fairness + Negative Control):** status `{{GATE_P2_F4_STATUS}}` (`p_raw={{GATE_P2_F4_P_RAW}}`, `p_holm={{GATE_P2_F4_P_HOLM}}`, reason: `{{GATE_P2_F4_REASON}}`). The archived p-value compares SS-MCP with Global Split. No paired test against Length-MCP is recorded.
 - **Primary Run (`{{PRIMARY_MBERT_RUN_ID}}`) Headlines ($\alpha = 0.01$, P0-1 selected `K = {{H3A_SELECTED_K}}`):**
   - Worst-group ESL FPR: Global Split `{{H3A_GLOBAL_WORST_ESL_FPR}}` vs. Length-MCP (`arXiv:2505.05084`) `{{H3A_LENGTH_MCP_WORST_ESL_FPR}}` vs. `SS-MCP` `{{H3A_SS_MCP_WORST_ESL_FPR}}` (worst group: `{{H3A_SS_MCP_WORST_ESL_GROUP}}`).
-  - Relative ESL-vs-Native FPR gap reduction: `{{H3A_REL_GAP_REDUCTION}}`; beats 1D Length-MCP: `{{H3A_BEATS_LENGTH_MCP}}`.
+  - Relative ESL-vs-Native FPR gap reduction: `{{H3A_REL_GAP_REDUCTION}}`. The original clipped gap was `{{H3A_SS_MCP_REF_GAP}}` for SS-MCP and `{{H3A_LENGTH_MCP_REF_GAP}}` for Length-MCP. Length-MCP had lower worst-group ESL and negative-control false-positive rates.
   - Clean AI TPR loss: `{{H3A_CLEAN_AI_TPR_LOSS}}`; `perplexity_misspelling` extra FN: `{{H3A_TYPO_EXTRA_FN}}`.
   - Native-Academic Negative Control (`PERSUADE 2.0` native + `LOCNESS N.dev` + RAID `abstracts`/`poetry`): abstention rate `{{H3A_NEG_CTRL_ABSTENTION}}`, FPR `{{H3A_NEG_CTRL_FPR}}`.
 
@@ -122,7 +122,7 @@ Per the pre-registered P0-2 policy (`train_normalize: false`), training never ap
 
 ## 7. Engineering Gate (`P2-F7`) & Automated Verification
 
-- **Gate `P2-F7` (Engineering & Phase 1 Preservation):** status `{{GATE_P2_F7_STATUS}}` (reason: `{{GATE_P2_F7_REASON}}`).
+- **Gate `P2-F7` (Engineering & Phase 1 Preservation):** status `{{GATE_P2_F7_STATUS}}` (reason: `{{GATE_P2_F7_REASON}}`). The 23 archived prediction files alone total 320.3 MB. The registered limit was 50 MB. The original implementation assumed both storage and test success. The corrected gate requires evidence for each condition.
 - **Deterministic Re-Render & Strict Number Audit:**
 
 ```bash

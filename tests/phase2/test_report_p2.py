@@ -146,7 +146,7 @@ def test_evaluate_phase2_gates_pass_kill_fail_and_holm_bonferroni():
         "P2-F1": {"clean_best_ece_db": 0.03, "mbert_para_ece_db": 0.22, "mbert_para_risk_1pct": 0.18, "mbert_clean_risk_1pct": 0.02},
         "P2-F2": {"kev_clean_auroc": 0.95, "kev_clean_ece_db": 0.04, "kev_ood_tpr_1pct": 0.80, "mbert_ood_tpr_1pct": 0.83},
         "P2-F3": {"rel_ece_vs_temp": 0.42, "rel_brier_vs_temp": 0.35, "rel_ece_vs_static_qats": 0.18, "clean_ece_drift": 0.004, "dose_spearman_rho": 0.65, "monotonic_abstention_k12": True},
-        "P2-F4": {"rel_gap_reduction": 0.62, "beats_length_mcp": True, "worst_esl_fpr": 0.018, "clean_ai_tpr_loss": 0.04, "neg_ctrl_abstention": 0.06, "neg_ctrl_fpr": 0.010},
+        "P2-F4": {"rel_gap_reduction": 0.62, "beats_length_mcp": True, "p_comparator": "length_mcp_2505_05084", "worst_esl_fpr": 0.018, "clean_ai_tpr_loss": 0.04, "neg_ctrl_abstention": 0.06, "neg_ctrl_fpr": 0.010},
         "P2-F5": {"cov_pure_100": 0.90, "cov_mixed_30": 0.91, "cov_mixed_10": 0.90, "min_n_eff_ratio": 0.35, "rel_aurc_vs_mahalanobis": 0.24},
         "P2-F6": {"pilot_auroc": 0.72, "rel_esl_fpr_reduction": 0.45, "rel_k2_ece_reduction": 0.30, "abs_k2_ece_gain": 0.04},
         "P2-F7": {"phase1_frozen_clean": True, "pytest_passed": True, "pure_numpy_core": True, "storage_hygiene_ok": True},
@@ -155,6 +155,15 @@ def test_evaluate_phase2_gates_pass_kill_fail_and_holm_bonferroni():
     for i in range(1, 8):
         assert gates[f"P2-F{i}"]["status"] == "pass"
     assert all(holm["reject"].values())
+
+    # A contrast with Global Split cannot establish superiority over Length-MCP.
+    f4 = gate_inputs_pass["P2-F4"]
+    for inputs in (
+        {"P2-F4": f4},
+        {**gate_inputs_pass, "P2-F4": {**f4, "p_comparator": "global_split"}},
+        {**gate_inputs_pass, "P2-F4": {**f4, "beats_length_mcp": "false"}},
+    ):
+        assert evaluate_phase2_gates([], inputs)[0]["P2-F4"]["status"] == "fail"
 
     # Kill scenarios
     gate_inputs_kill = {
@@ -272,7 +281,8 @@ def test_report_p2_gates_autodiscovery_negative_control_and_validation(tmp_path:
     out_dir = tmp_path / "out"
     summary = build_phase2_report(pred_dir, out_dir, bootstrap_resamples=120)
     assert summary["counts"]["negative_control"] == 1
-    assert summary["gates"]["P2-F7"]["status"] == "pass"
+    # Missing storage evidence cannot establish the preregistered size limit.
+    assert summary["gates"]["P2-F7"]["status"] == "fail"
     assert "negative_control" in (out_dir / "table_esl.md").read_text(encoding="utf-8")
 
     # Parser entrypoint check

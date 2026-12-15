@@ -1166,3 +1166,85 @@ def test_github_chromium_mathjax_p0_rules(tmp_path: Path):
     assert res_html_cap["ok"] is False
     assert res_html_cap["total_math_renderers"] == 601
     assert any("exceeds cap 600" in e for e in res_html_cap["errors"])
+
+
+def test_committed_phase2_docs_match_renderer_verifier_and_manifest():
+    """Guard real committed Phase 2 docs against template/prose drift, broken numbers, and manifest mismatch."""
+    import hashlib
+    import shutil
+    from parsec import manifest as p_manifest
+
+    summary_path = REPO_ROOT / "results" / "phase2" / "summary_p2.json"
+    manifest_path = REPO_ROOT / "results" / "phase2" / "manifest_p2.json"
+    if not summary_path.is_file():
+        pytest.skip("committed results/phase2/summary_p2.json not present")
+
+    # 1. Deterministic render parity: committed docs/phase2/{RESULTS_P2,paper_v2}.md == render_paper_p2.py output
+    import tempfile
+    sibling_dir = Path(tempfile.mkdtemp(dir=REPO_ROOT / "docs", prefix="_pytest_render_"))
+    try:
+        rc = render_mod.main([
+            "--summary", str(summary_path),
+            "--out-dir", str(sibling_dir),
+            "--templates-dir", str(TEMPLATES_DIR),
+            "--quiet",
+        ])
+        assert rc == 0
+        for name in ("RESULTS_P2.md", "paper_v2.md"):
+            committed = (REPO_ROOT / "docs" / "phase2" / name).read_bytes()
+            fresh = (sibling_dir / name).read_bytes()
+            assert committed == fresh, f"docs/phase2/{name} drifted from render_paper_p2.py output"
+    finally:
+        shutil.rmtree(sibling_dir, ignore_errors=True)
+
+    # 2. Strict offline verification across all 5 committed Phase 2 / README docs
+    rep = verify_mod.verify_documents(
+        summary_path,
+        [
+            REPO_ROOT / "docs" / "phase2" / "RESULTS_P2.md",
+            REPO_ROOT / "docs" / "phase2" / "paper_v2.md",
+            README_PATH,
+            PREREG_P2_PATH,
+            PRIOR_ART_P2_PATH,
+        ],
+    )
+    assert rep["ok"] is True, rep["errors"]
+
+    # 3. Cross-check key Phase 2 README numbers against committed summary_p2.json
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    readme_txt = README_PATH.read_text(encoding="utf-8")
+    m42 = summary["runs"]["mbert_large_clean_fit_s42"]
+    k42 = summary["runs"]["kev_fitted_clean_fit_s42"]
+    h4 = summary["h4_velocity"]
+    expected_readme_tokens = [
+        f"{m42['h1_strata']['eval_clean_id']['ece_db']:.4f}",
+        f"{m42['h1_strata']['eval_dipper_paraphrase']['ece_db']:.4f}",
+        f"{k42['h1_strata']['eval_clean_id']['auroc']:.4f}",
+        f"{k42['h1_strata']['eval_clean_id']['ece_db']:.4f}",
+        f"{m42['h2_survival']['by_calibrator']['dqats']['overall_ood_traj']['ece_db']:.4f}",
+        f"{m42['h3_conformal']['h3a_esl_fairness']['variants']['ss_wcp_full']['worst_esl_fpr']:.4f}",
+        f"{m42['h3_conformal']['h3b_shift_coverage']['rate_100pct']['variants']['ss_wcp_full']['aurc']:.4f}",
+        f"{h4['pilot_auroc']:.4f}",
+    ]
+    for tok in expected_readme_tokens:
+        assert tok in readme_txt, f"expected summary_p2.json metric {tok!r} in README.md"
+
+    # 4. Archived manifest_p2.json self-hash, summary SHA-256, and figure digests
+    assert p_manifest.verify_manifest(manifest_path), "manifest_p2.json self-hash failed"
+    m = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert m["summary_sha256"] == hashlib.sha256(summary_path.read_bytes()).hexdigest()
+    root = summary_path.parent
+    for section, directory, pattern, count in (
+        ("figures", root / "figures", "fig*.*", 8),
+        ("tables", root, "table_*.md", 4),
+        ("csv_tables", root, "tables/table_*.csv", 8),
+        ("inputs", root / "predictions", "*.npz", 23),
+    ):
+        paths = {p.relative_to(directory).as_posix(): p for p in directory.glob(pattern)}
+        assert len(paths) == count and paths.keys() == m[section].keys(), section
+        for name, path in paths.items():
+            digest = hashlib.sha256()
+            with path.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            assert digest.hexdigest() == m[section][name], name

@@ -57,7 +57,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -122,6 +122,8 @@ _FORBIDDEN_CORE_IMPORTS = {
     "datasets",
     "vllm",
     "peft",
+    "tensorflow",
+    "jax",
 }
 _PHASE2_STRICT_NO_MPL_FILES = {
     "report_p2.py",
@@ -130,18 +132,64 @@ _PHASE2_STRICT_NO_MPL_FILES = {
     "shift_conformal.py",
     "ss_wcp.py",
 }
+_ALLOWED_CORE_LAZY_EXTRAS = {
+    "data.py": {"yaml"},
+    "report.py": {"matplotlib"},
+}
+PHASE2_STORAGE_LIMIT_BYTES = 50_000_000  # The preregistered limit is in decimal MB.
+_REQUIRED_IGNORED_P2_DIRS = (
+    "results/phase2/embeddings",
+    "results/phase2/checkpoints",
+    "results/phase2/data",
+    "results/phase2/trajectories",
+)
+_FORBIDDEN_WEIGHT_SUFFIXES = (
+    ".pt",
+    ".pth",
+    ".ckpt",
+    ".safetensors",
+    ".bin",
+    ".onnx",
+    ".h5",
+)
 _FROZEN_P1_FILES = (
+    "PREREGISTRATION.md",
+    "docs/RESULTS.md",
+    "docs/prior-art.md",
+    "docs/novelty-claim.md",
+    "docs/conformal-boundaries.md",
+    "docs/data-card.md",
+    "docs/cards",
+    "docs/paper/paper.md",
+    "configs/README.md",
+    "configs/attack_matrix.yaml",
+    "configs/base_corpus.yaml",
+    "configs/splits.yaml",
+    "experiments/compute_metrics.py",
+    "experiments/j10_render.py",
     "src/parsec/report.py",
     "src/parsec/cli.py",
     "src/parsec/calibration.py",
     "src/parsec/conformal.py",
     "src/parsec/data.py",
     "src/parsec/manifest.py",
-    "PREREGISTRATION.md",
-    "docs/RESULTS.md",
-    "docs/conformal-boundaries.md",
-    "experiments/compute_metrics.py",
-    "experiments/j10_render.py",
+    "results/by_cell.json",
+    "results/calibration_eval_manifest.json",
+    "results/figures",
+    "results/kev_probs_v0.json",
+    "results/kev_probs_v1.json",
+    "results/kev_probs_v2.json",
+    "results/kev_throughput.json",
+    "results/manifest_p1.json",
+    "results/mbert_probs_seed42.json",
+    "results/mbert_probs_seed1337.json",
+    "results/mbert_probs_seed2026.json",
+    "results/mbert_throughput.json",
+    "results/parsec_slice_manifest.json",
+    "results/partition.json",
+    "results/predictions",
+    "results/summary.json",
+    "results/table1.md",
 )
 
 
@@ -1313,14 +1361,25 @@ def analyze_backbone_run(
                 }
             esl_cohort_fpr_ci[mkey] = m_cohorts
 
-        # Paired cluster-bootstrap test: SS-MCP vs Global Split on ESL-only human FP indicator
+        # Paired cluster-bootstrap tests on ESL-only human FP indicator:
+        #   (1) SS-MCP vs Global Split, and
+        #   (2) SS-MCP vs 1D Length-MCP (pre-registered P2-F4 comparator).
         esl_only_mask = (~np.isin(esl_group[m_esl], list(NATIVE_CTRL_GROUPS))) & (y_all[m_esl] == 0)
         h3a_paired_ss_vs_global = None
+        h3a_paired_ss_vs_length = None
         if esl_only_mask.any():
             h3a_paired_ss_vs_global = _safe_paired_diff_ci(
                 lambda fp_arr: float(np.mean(fp_arr)),
                 (esl_pred_binary_by_variant["ss_mcp_h3a"][esl_only_mask],),
                 (esl_pred_binary_by_variant["global_split"][esl_only_mask],),
+                source_ids=src_all[m_esl][esl_only_mask],
+                n_resamples=n_resamples,
+                seed=0,
+            )
+            h3a_paired_ss_vs_length = _safe_paired_diff_ci(
+                lambda fp_arr: float(np.mean(fp_arr)),
+                (esl_pred_binary_by_variant["ss_mcp_h3a"][esl_only_mask],),
+                (esl_pred_binary_by_variant["length_mcp_2505_05084"][esl_only_mask],),
                 source_ids=src_all[m_esl][esl_only_mask],
                 n_resamples=n_resamples,
                 seed=0,
@@ -1337,6 +1396,7 @@ def analyze_backbone_run(
             "variants": h3a_out,
             "esl_cohort_fpr_ci": esl_cohort_fpr_ci,
             "paired_diff_ss_mcp_minus_global_esl_fpr": h3a_paired_ss_vs_global,
+            "paired_diff_ss_mcp_minus_length_mcp_esl_fpr": h3a_paired_ss_vs_length,
             "typo_extra_fn": typo_extra_fn,
         }
 
@@ -1800,53 +1860,522 @@ def analyze_h4_velocity(
 # Phase 2 Falsification Gates (P2-F1 .. P2-F7) + Holm-Bonferroni FWER
 # ---------------------------------------------------------------------------
 
-def _check_engineering_gate() -> Dict[str, Any]:
-    """Deterministic static verification for P2-F7 (pure NumPy core & frozen Phase 1)."""
-    src_parsec = _REPO_ROOT / "src" / "parsec"
-    pure_numpy_core = True
-    violations: List[str] = []
-    if src_parsec.is_dir():
-        for pyf in sorted(src_parsec.rglob("*.py")):
-            tree = ast.parse(pyf.read_text(encoding="utf-8"), filename=str(pyf))
-            forbidden = (
-                _FORBIDDEN_CORE_IMPORTS | {"matplotlib"}
-                if pyf.name in _PHASE2_STRICT_NO_MPL_FILES
-                else _FORBIDDEN_CORE_IMPORTS
-            )
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Import):
-                    for alias in node.names:
-                        if alias.name.split(".")[0] in forbidden:
-                            violations.append(f"{pyf.name}:{alias.name}")
-                elif isinstance(node, ast.ImportFrom) and node.module:
-                    if node.module.split(".")[0] in forbidden:
-                        violations.append(f"{pyf.name}:{node.module}")
-        pure_numpy_core = len(violations) == 0
-
-    phase1_frozen_clean = True
-    dirty_frozen: List[str] = []
+def _to_finite_float(val: Any) -> Optional[float]:
+    if val is None or isinstance(val, bool):
+        return None
     try:
-        proc = subprocess.run(
-            ["git", "diff", "--name-only", "--", *_FROZEN_P1_FILES],
-            cwd=_REPO_ROOT,
+        f = float(val)
+    except (TypeError, ValueError):
+        return None
+    return f if np.isfinite(f) else None
+
+
+def _run_git_readonly(args: Sequence[str], cwd: Path) -> Optional[subprocess.CompletedProcess[str]]:
+    try:
+        return subprocess.run(
+            ["git", "-c", "core.quotePath=false", *args],
+            cwd=cwd,
             capture_output=True,
             text=True,
             check=False,
         )
-        if proc.returncode == 0:
-            dirty_frozen = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
-            phase1_frozen_clean = len(dirty_frozen) == 0
-    except Exception:
-        phase1_frozen_clean = True
+    except OSError:
+        return None
+
+
+def _parse_porcelain_paths(stdout: str) -> List[str]:
+    paths: List[str] = []
+    for line in stdout.splitlines():
+        if len(line) < 4:
+            continue
+        entry = line[3:].strip()
+        if " -> " in entry:
+            for side in entry.split(" -> "):
+                if side.strip():
+                    paths.append(side.strip())
+        elif entry:
+            paths.append(entry)
+    return paths
+
+
+def check_engineering_gate(
+    repo_root: Optional[Path] = None,
+    *,
+    pytest_returncode: Optional[int] = None,
+    phase1_base_ref: Optional[str] = None,
+    storage_limit_bytes: int = PHASE2_STORAGE_LIMIT_BYTES,
+) -> Dict[str, Any]:
+    """Fail-closed verification for Gate P2-F7 (pure NumPy, frozen Phase 1, pytest, storage)."""
+    root = Path(repo_root) if repo_root is not None else _REPO_ROOT
+
+    # 1. Pure-NumPy AST import guard on src/parsec/ (fail closed if missing/empty/unparseable)
+    src_parsec = root / "src" / "parsec"
+    violations: List[str] = []
+    if not src_parsec.is_dir():
+        pure_numpy_core = False
+        pure_numpy_core_status = "unverifiable: src/parsec directory not found"
+    else:
+        py_files = sorted(src_parsec.rglob("*.py"))
+        if not py_files:
+            pure_numpy_core = False
+            pure_numpy_core_status = "unverifiable: no python modules found under src/parsec"
+        else:
+            allowed_roots = set(sys.stdlib_module_names) | {"numpy", "parsec"}
+            for pyf in py_files:
+                try:
+                    tree = ast.parse(pyf.read_text(encoding="utf-8"), filename=str(pyf))
+                except (OSError, SyntaxError, UnicodeDecodeError) as exc:
+                    violations.append(f"{pyf.name}:parse_error:{exc}")
+                    continue
+                for node in tree.body:
+                    if isinstance(node, ast.Import):
+                        for alias in node.names:
+                            top = alias.name.split(".")[0]
+                            if top not in allowed_roots:
+                                violations.append(f"{pyf.name}:top_level:{alias.name}")
+                    elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                        top = node.module.split(".")[0]
+                        if top not in allowed_roots:
+                            violations.append(f"{pyf.name}:top_level:{node.module}")
+                forbidden = (
+                    _FORBIDDEN_CORE_IMPORTS | {"matplotlib"}
+                    if pyf.name in _PHASE2_STRICT_NO_MPL_FILES
+                    else _FORBIDDEN_CORE_IMPORTS
+                )
+                allowed = allowed_roots | _ALLOWED_CORE_LAZY_EXTRAS.get(pyf.name, set())
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Import):
+                        for alias in node.names:
+                            top = alias.name.split(".")[0]
+                            if top in forbidden or top not in allowed:
+                                violations.append(f"{pyf.name}:{alias.name}")
+                    elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                        top = node.module.split(".")[0]
+                        if top in forbidden or top not in allowed:
+                            violations.append(f"{pyf.name}:{node.module}")
+            violations = sorted(set(violations))
+            pure_numpy_core = len(violations) == 0
+            pure_numpy_core_status = "ok" if pure_numpy_core else "forbidden_imports_found"
+
+    # Shared git work-tree check (fail closed when unverifiable)
+    wt_proc = _run_git_readonly(["rev-parse", "--is-inside-work-tree"], cwd=root)
+    in_git_worktree = bool(
+        wt_proc is not None and wt_proc.returncode == 0 and wt_proc.stdout.strip().lower() == "true"
+    )
+
+    # 2. Frozen Phase 1 preservation (branch committed diff + staged/unstaged + untracked; fail closed)
+    phase1_frozen_clean = False
+    dirty_frozen: List[str] = []
+    resolved_base_ref: Optional[str] = None
+    phase1_check_status = "unverifiable: not a git work tree"
+    if in_git_worktree:
+        if phase1_base_ref is not None:
+            ref_proc = _run_git_readonly(["rev-parse", "--verify", "--quiet", str(phase1_base_ref)], cwd=root)
+            if ref_proc is not None and ref_proc.returncode == 0:
+                resolved_base_ref = str(phase1_base_ref)
+            else:
+                phase1_check_status = f"unverifiable: base ref {phase1_base_ref!r} not found"
+        else:
+            for cand_ref in ("origin/main", "main"):
+                ref_proc = _run_git_readonly(["rev-parse", "--verify", "--quiet", cand_ref], cwd=root)
+                if ref_proc is not None and ref_proc.returncode == 0:
+                    resolved_base_ref = cand_ref
+                    break
+            if resolved_base_ref is None:
+                phase1_check_status = "unverifiable: neither origin/main nor main ref found"
+
+        if resolved_base_ref is not None:
+            branch_proc = _run_git_readonly(
+                ["diff", "--name-only", f"{resolved_base_ref}...HEAD", "--", *_FROZEN_P1_FILES],
+                cwd=root,
+            )
+            wt_diff_proc = _run_git_readonly(
+                ["diff", "--name-only", "HEAD", "--", *_FROZEN_P1_FILES],
+                cwd=root,
+            )
+            status_proc = _run_git_readonly(
+                ["status", "--porcelain=v1", "--", *_FROZEN_P1_FILES],
+                cwd=root,
+            )
+            if (
+                branch_proc is None
+                or wt_diff_proc is None
+                or status_proc is None
+                or branch_proc.returncode != 0
+                or wt_diff_proc.returncode != 0
+                or status_proc.returncode != 0
+            ):
+                phase1_frozen_clean = False
+                phase1_check_status = "unverifiable: git diff or status failed"
+            else:
+                dirty_set = {
+                    line.strip()
+                    for proc in (branch_proc, wt_diff_proc)
+                    for line in proc.stdout.splitlines()
+                    if line.strip()
+                }
+                dirty_set.update(_parse_porcelain_paths(status_proc.stdout))
+                dirty_frozen = sorted(dirty_set)
+                phase1_frozen_clean = len(dirty_frozen) == 0
+                phase1_check_status = "ok" if phase1_frozen_clean else "dirty_frozen_files"
+
+    # 3. Pytest verification (never hardcoded true; fails closed unless verified exit code 0 is supplied)
+    if pytest_returncode is None:
+        pytest_verified = False
+        pytest_passed = False
+        pytest_rc_out: Optional[int] = None
+        pytest_status = "unverified"
+    elif isinstance(pytest_returncode, bool) or not isinstance(pytest_returncode, (int, np.integer)):
+        pytest_verified = False
+        pytest_passed = False
+        pytest_rc_out = None
+        pytest_status = "unverifiable: invalid pytest_returncode"
+    else:
+        pytest_verified = True
+        pytest_rc_out = int(pytest_returncode)
+        pytest_passed = pytest_rc_out == 0
+        pytest_status = "passed" if pytest_passed else f"failed_exit_{pytest_rc_out}"
+
+    # 4. Storage hygiene: heavy dirs git-ignored, no forbidden weights tracked, results/phase2/ < 50 MB
+    storage_hygiene_ok = False
+    storage_hygiene_status = "unverifiable: not a git work tree"
+    tracked_bytes: Optional[int] = None
+    tracked_mb: Optional[float] = None
+    tracked_files_count: Optional[int] = None
+    unignored_required_dirs: List[str] = []
+    tracked_forbidden_storage_files: List[str] = []
+    limit_bytes = int(storage_limit_bytes)
+
+    if limit_bytes <= 0:
+        storage_hygiene_status = "unverifiable: storage_limit_bytes must be positive"
+    elif in_git_worktree:
+        ignore_check_failed = False
+        for req_dir in _REQUIRED_IGNORED_P2_DIRS:
+            ig_proc = _run_git_readonly(["check-ignore", "-q", f"{req_dir}/.probe"], cwd=root)
+            if ig_proc is None or ig_proc.returncode not in (0, 1):
+                ignore_check_failed = True
+                storage_hygiene_status = f"unverifiable: git check-ignore failed for {req_dir}"
+                break
+            if ig_proc.returncode == 1:
+                unignored_required_dirs.append(req_dir)
+
+        if not ignore_check_failed:
+            ls_proc = _run_git_readonly(
+                ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "results/phase2"],
+                cwd=root,
+            )
+            if ls_proc is None or ls_proc.returncode != 0:
+                storage_hygiene_status = "unverifiable: git ls-files failed for results/phase2"
+            else:
+                rel_files = sorted({p for p in ls_proc.stdout.split("\0") if p})
+                total = 0
+                stat_failed_path: Optional[str] = None
+                for rel in rel_files:
+                    rel_lower = rel.lower()
+                    in_heavy_dir = any(
+                        rel == d or rel.startswith(d + "/") for d in _REQUIRED_IGNORED_P2_DIRS
+                    )
+                    has_bad_suffix = rel_lower.endswith(_FORBIDDEN_WEIGHT_SUFFIXES)
+                    if in_heavy_dir or has_bad_suffix:
+                        tracked_forbidden_storage_files.append(rel)
+                    full_p = root / rel
+                    try:
+                        if not full_p.is_file():
+                            stat_failed_path = rel
+                            break
+                        total += int(full_p.stat().st_size)
+                    except OSError:
+                        stat_failed_path = rel
+                        break
+
+                if stat_failed_path is not None:
+                    storage_hygiene_status = f"unverifiable: cannot stat {stat_failed_path}"
+                else:
+                    tracked_bytes = int(total)
+                    tracked_mb = total / 1_000_000
+                    tracked_files_count = int(len(rel_files))
+                    reasons: List[str] = []
+                    if unignored_required_dirs:
+                        reasons.append("unignored_required_dirs")
+                    if tracked_forbidden_storage_files:
+                        reasons.append("tracked_forbidden_files")
+                    if tracked_bytes >= limit_bytes:
+                        reasons.append("exceeds_storage_limit")
+                    storage_hygiene_ok = len(reasons) == 0
+                    storage_hygiene_status = "ok" if storage_hygiene_ok else ",".join(reasons)
 
     return {
         "phase1_frozen_clean": phase1_frozen_clean,
         "dirty_frozen_files": dirty_frozen,
+        "phase1_base_ref": resolved_base_ref,
+        "phase1_check_status": phase1_check_status,
         "pure_numpy_core": pure_numpy_core,
+        "pure_numpy_core_status": pure_numpy_core_status,
         "forbidden_import_violations": violations,
-        "pytest_passed": True,
-        "storage_hygiene_ok": True,
+        "pytest_passed": pytest_passed,
+        "pytest_verified": pytest_verified,
+        "pytest_returncode": pytest_rc_out,
+        "pytest_status": pytest_status,
+        "storage_hygiene_ok": storage_hygiene_ok,
+        "storage_hygiene_status": storage_hygiene_status,
+        "tracked_results_phase2_bytes": tracked_bytes,
+        "tracked_results_phase2_mb": tracked_mb,
+        "tracked_results_phase2_files": tracked_files_count,
+        "storage_limit_bytes": limit_bytes,
+        "unignored_required_dirs": unignored_required_dirs,
+        "tracked_forbidden_storage_files": tracked_forbidden_storage_files,
     }
+
+
+def _check_engineering_gate(
+    repo_root: Optional[Path] = None,
+    *,
+    pytest_returncode: Optional[int] = None,
+    phase1_base_ref: Optional[str] = None,
+    storage_limit_bytes: int = PHASE2_STORAGE_LIMIT_BYTES,
+) -> Dict[str, Any]:
+    """Backwards-compatible internal wrapper for :func:`check_engineering_gate`."""
+    return check_engineering_gate(
+        repo_root=repo_root,
+        pytest_returncode=pytest_returncode,
+        phase1_base_ref=phase1_base_ref,
+        storage_limit_bytes=storage_limit_bytes,
+    )
+
+
+def compute_esl_vs_native_gap(variant: Dict[str, Any]) -> Dict[str, Any]:
+    """Compute unclipped worst-group ESL-vs-Native FPR disparity from an H3a variant summary."""
+    disp = variant.get("esl_disparity") or {}
+    worst_esl = _to_finite_float(variant.get("worst_esl_fpr"))
+    ref_fpr = _to_finite_float(disp.get("ref_fpr"))
+    ref_gap_clipped = _to_finite_float(disp.get("ref_gap"))
+
+    if worst_esl is not None and ref_fpr is not None:
+        signed_gap = float(worst_esl - ref_fpr)
+        return {
+            "worst_esl_fpr": worst_esl,
+            "ref_fpr": ref_fpr,
+            "ref_gap_clipped": ref_gap_clipped,
+            "signed_gap": signed_gap,
+            "abs_gap": float(abs(signed_gap)),
+            "positive_gap": float(max(0.0, signed_gap)),
+            "gap_source": "worst_esl_minus_ref",
+        }
+
+    # A max-min spread cannot identify the native reference or the sign.
+    return {
+        "worst_esl_fpr": worst_esl,
+        "ref_fpr": ref_fpr,
+        "ref_gap_clipped": ref_gap_clipped,
+        "signed_gap": None,
+        "abs_gap": None,
+        "positive_gap": None,
+        "gap_source": "unavailable",
+    }
+
+
+def compute_p2_f4_gate_input(
+    primary_run: Optional[Dict[str, Any]],
+) -> Tuple[Optional[Dict[str, Any]], Optional[float]]:
+    """Compute P2-F4 gate evidence and raw p-value from a primary run's H3a summary.
+
+    Uses unclipped ESL-vs-Native FPR disparity (``worst_esl_fpr - ref_fpr``) and requires
+    ``SS-MCP`` to strictly reduce BOTH disparity magnitude (``abs_gap``) AND absolute
+    ``worst_esl_fpr`` relative to 1D ``length_mcp_2505_05084`` (no ties, no clipped-zero
+    collapse, and no leveling-down win via inflated native FPR).
+    """
+    if not isinstance(primary_run, dict):
+        return None, None
+    h3a = (primary_run.get("h3_conformal") or {}).get("h3a_esl_fairness")
+    if not isinstance(h3a, dict):
+        return None, None
+    variants = h3a.get("variants") or {}
+    if not all(k in variants for k in ("global_split", "length_mcp_2505_05084", "ss_mcp_h3a")):
+        return None, None
+
+    g_var = variants["global_split"]
+    l_var = variants["length_mcp_2505_05084"]
+    s_var = variants["ss_mcp_h3a"]
+
+    g_gap = compute_esl_vs_native_gap(g_var)
+    l_gap = compute_esl_vs_native_gap(l_var)
+    s_gap = compute_esl_vs_native_gap(s_var)
+
+    g_signed = g_gap["signed_gap"]
+    g_abs = g_gap["abs_gap"]
+    s_abs = s_gap["abs_gap"]
+    l_abs = l_gap["abs_gap"]
+    s_worst_esl = s_gap["worst_esl_fpr"]
+    l_worst_esl = l_gap["worst_esl_fpr"]
+
+    if g_signed is not None and g_signed > 0.0 and g_abs is not None and s_abs is not None:
+        rel_gap_red = float((g_abs - s_abs) / max(g_abs, 1e-12))
+    else:
+        rel_gap_red = 0.0
+
+    beats_length_mcp = bool(
+        s_abs is not None
+        and l_abs is not None
+        and s_worst_esl is not None
+        and l_worst_esl is not None
+        and (s_abs < l_abs)
+        and (s_worst_esl < l_worst_esl)
+    )
+
+    g_ai_tpr = _to_finite_float(g_var.get("clean_ai_tpr"))
+    s_ai_tpr = _to_finite_float(s_var.get("clean_ai_tpr"))
+    ai_tpr_loss = float(g_ai_tpr - s_ai_tpr) if (g_ai_tpr is not None and s_ai_tpr is not None) else 0.0
+
+    s_ai_abst = _to_finite_float(s_var.get("clean_ai_abstain_rate"))
+    pv_vs_length = _to_finite_float(
+        (h3a.get("paired_diff_ss_mcp_minus_length_mcp_esl_fpr") or {}).get("p_two_sided")
+    )
+    pv_vs_global = _to_finite_float(
+        (h3a.get("paired_diff_ss_mcp_minus_global_esl_fpr") or {}).get("p_two_sided")
+    )
+    if pv_vs_length is not None:
+        pv_f4 = pv_vs_length
+        p_comparator: Optional[str] = "length_mcp_2505_05084"
+    elif pv_vs_global is not None:
+        pv_f4 = pv_vs_global
+        p_comparator = "global_split"
+    else:
+        pv_f4 = None
+        p_comparator = None
+
+    gate_input = {
+        "primary_run": primary_run["run_id"],
+        "rel_gap_reduction": rel_gap_red,
+        "beats_length_mcp": beats_length_mcp,
+        "p_comparator": p_comparator,
+        "worst_esl_fpr": float(s_worst_esl) if s_worst_esl is not None else float("nan"),
+        "length_mcp_worst_esl_fpr": l_worst_esl,
+        "global_esl_vs_native_gap_signed": g_signed,
+        "length_mcp_esl_vs_native_gap_signed": l_gap["signed_gap"],
+        "ss_mcp_esl_vs_native_gap_signed": s_gap["signed_gap"],
+        "length_mcp_esl_vs_native_gap_abs": l_abs,
+        "ss_mcp_esl_vs_native_gap_abs": s_abs,
+        "clean_ai_tpr_loss": max(0.0, ai_tpr_loss),
+        "neg_ctrl_abstention": float(s_var["neg_ctrl_abstain_rate"]),
+        "neg_ctrl_fpr": float(s_var["neg_ctrl_fpr"]),
+        "ai_abstention_in_esl_strata": float(s_ai_abst) if s_ai_abst is not None else 0.0,
+        "typo_extra_fn": float(h3a.get("typo_extra_fn", 0.0)),
+        "p_key": "P2-F4",
+    }
+    return gate_input, pv_f4
+
+
+def recompute_affected_gate_verdicts(
+    summary_or_path: Union[Dict[str, Any], Path, str],
+    *,
+    repo_root: Optional[Path] = None,
+    pytest_returncode: Optional[int] = None,
+    phase1_base_ref: Optional[str] = None,
+    storage_limit_bytes: int = PHASE2_STORAGE_LIMIT_BYTES,
+) -> Dict[str, Any]:
+    """Independently recompute affected P2-F4 and P2-F7 gate inputs/verdicts from archived summary.
+
+    Read-only: never modifies archived files or mutates the caller's summary dict.
+    """
+    if isinstance(summary_or_path, (str, Path)):
+        summary = json.loads(Path(summary_or_path).read_text(encoding="utf-8"))
+    elif isinstance(summary_or_path, dict):
+        summary = summary_or_path
+    else:
+        raise TypeError(f"summary_or_path must be a dict, str, or Path, got {type(summary_or_path)!r}")
+
+    runs = summary.get("runs") or {}
+    archived_f4_run_id = ((summary.get("gates") or {}).get("P2-F4") or {}).get("evidence", {}).get("primary_run")
+    primary_mbert: Optional[Dict[str, Any]] = None
+    if isinstance(archived_f4_run_id, str) and archived_f4_run_id in runs:
+        primary_mbert = runs[archived_f4_run_id]
+    if primary_mbert is None:
+        primary_mbert = _select_primary_run(runs, "mbert_large")
+    if primary_mbert is None:
+        non_barred = [
+            r for _, r in sorted(runs.items()) if not r.get("barred_from_raid_ood_claims", False)
+        ]
+        if non_barred:
+            primary_mbert = non_barred[0]
+
+    holm_cfg = (summary.get("holm_bonferroni") or {}).get("gate_family") or {}
+    alpha_fwer = _to_finite_float(
+        holm_cfg.get("alpha", (summary.get("config") or {}).get("alpha_fwer", 0.05))
+    )
+    if alpha_fwer is None:
+        alpha_fwer = 0.05
+
+    gate_pvals: Dict[str, float] = {}
+    for k, v in (holm_cfg.get("raw_p") or {}).items():
+        fv = _to_finite_float(v)
+        if fv is not None:
+            gate_pvals[str(k)] = fv
+
+    gate_inputs: Dict[str, Any] = {}
+    f4_input, pv_f4 = compute_p2_f4_gate_input(primary_mbert)
+    if f4_input is not None:
+        gate_inputs["P2-F4"] = f4_input
+        if pv_f4 is not None:
+            gate_pvals["P2-F4"] = pv_f4
+
+    f7_input = check_engineering_gate(
+        repo_root=repo_root,
+        pytest_returncode=pytest_returncode,
+        phase1_base_ref=phase1_base_ref,
+        storage_limit_bytes=storage_limit_bytes,
+    )
+    gate_inputs["P2-F7"] = f7_input
+    gate_inputs["p_values"] = gate_pvals
+
+    all_gates, holm_gates = p_report2.evaluate_phase2_gates([], gate_inputs=gate_inputs, holm_alpha=alpha_fwer)
+    affected_gates = ["P2-F4", "P2-F7"]
+    affected_keys = {
+        "P2-F4": [
+            "gates.P2-F4.status",
+            "gates.P2-F4.reason",
+            "gates.P2-F4.evidence.beats_length_mcp",
+            "gates.P2-F4.evidence.p_comparator",
+            "gates.P2-F4.evidence.rel_gap_reduction",
+            "gates.P2-F4.evidence.global_esl_vs_native_gap_signed",
+            "gates.P2-F4.evidence.length_mcp_esl_vs_native_gap_signed",
+            "gates.P2-F4.evidence.ss_mcp_esl_vs_native_gap_signed",
+            "gates.P2-F4.evidence.length_mcp_esl_vs_native_gap_abs",
+            "gates.P2-F4.evidence.ss_mcp_esl_vs_native_gap_abs",
+            "gates.P2-F4.evidence.length_mcp_worst_esl_fpr",
+        ],
+        "P2-F7": [
+            "gates.P2-F7.status",
+            "gates.P2-F7.reason",
+            "gates.P2-F7.evidence.phase1_frozen_clean",
+            "gates.P2-F7.evidence.dirty_frozen_files",
+            "gates.P2-F7.evidence.phase1_base_ref",
+            "gates.P2-F7.evidence.phase1_check_status",
+            "gates.P2-F7.evidence.pure_numpy_core",
+            "gates.P2-F7.evidence.pure_numpy_core_status",
+            "gates.P2-F7.evidence.forbidden_import_violations",
+            "gates.P2-F7.evidence.pytest_passed",
+            "gates.P2-F7.evidence.pytest_verified",
+            "gates.P2-F7.evidence.pytest_returncode",
+            "gates.P2-F7.evidence.pytest_status",
+            "gates.P2-F7.evidence.storage_hygiene_ok",
+            "gates.P2-F7.evidence.storage_hygiene_status",
+            "gates.P2-F7.evidence.tracked_results_phase2_bytes",
+            "gates.P2-F7.evidence.tracked_results_phase2_mb",
+            "gates.P2-F7.evidence.tracked_results_phase2_files",
+            "gates.P2-F7.evidence.storage_limit_bytes",
+            "gates.P2-F7.evidence.unignored_required_dirs",
+            "gates.P2-F7.evidence.tracked_forbidden_storage_files",
+        ],
+    }
+    return _json_clean(
+        {
+            "affected_gates": affected_gates,
+            "affected_keys": affected_keys,
+            "gate_inputs": {g: gate_inputs.get(g) for g in affected_gates},
+            "gates": {g: all_gates[g] for g in affected_gates},
+            "holm_gate_family": holm_gates,
+        }
+    )
 
 
 def _select_primary_run(runs_out: Dict[str, Any], prefix: str) -> Optional[Dict[str, Any]]:
@@ -1872,6 +2401,11 @@ def build_gates_and_holm(
     runs_out: Dict[str, Any],
     h4_out: Dict[str, Any],
     alpha_fwer: float = 0.05,
+    *,
+    repo_root: Optional[Path] = None,
+    pytest_returncode: Optional[int] = None,
+    phase1_base_ref: Optional[str] = None,
+    storage_limit_bytes: int = PHASE2_STORAGE_LIMIT_BYTES,
 ) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
     """Assemble gate_inputs for P2-F1..P2-F7 and apply Holm-Bonferroni FWER."""
     non_barred = {
@@ -1982,39 +2516,11 @@ def build_gates_and_holm(
         }
 
     # --- P2-F4: H3a SS-MCP ESL Fairness + Negative Control ---
-    if primary_mbert is not None and "h3a_esl_fairness" in primary_mbert.get("h3_conformal", {}):
-        h3a = primary_mbert["h3_conformal"]["h3a_esl_fairness"]
-        v = h3a["variants"]
-        g_gap = float(v["global_split"]["esl_disparity"].get("ref_gap", v["global_split"]["esl_disparity"]["max_min_gap"]))
-        l_gap = float(
-            v["length_mcp_2505_05084"]["esl_disparity"].get(
-                "ref_gap", v["length_mcp_2505_05084"]["esl_disparity"]["max_min_gap"]
-            )
-        )
-        s_gap = float(v["ss_mcp_h3a"]["esl_disparity"].get("ref_gap", v["ss_mcp_h3a"]["esl_disparity"]["max_min_gap"]))
-        rel_gap_red = float((g_gap - s_gap) / max(g_gap, 1e-12)) if (np.isfinite(g_gap) and g_gap > 0.0) else 0.0
-        ai_tpr_loss = (
-            float(v["global_split"]["clean_ai_tpr"] - v["ss_mcp_h3a"]["clean_ai_tpr"])
-            if (np.isfinite(v["global_split"]["clean_ai_tpr"]) and np.isfinite(v["ss_mcp_h3a"]["clean_ai_tpr"]))
-            else 0.0
-        )
-        pv_f4 = (h3a.get("paired_diff_ss_mcp_minus_global_esl_fpr") or {}).get("p_two_sided")
-        if isinstance(pv_f4, (int, float)) and np.isfinite(pv_f4):
+    f4_input, pv_f4 = compute_p2_f4_gate_input(primary_mbert)
+    if f4_input is not None:
+        if pv_f4 is not None:
             gate_pvals["P2-F4"] = float(pv_f4)
-        gate_inputs["P2-F4"] = {
-            "primary_run": primary_mbert["run_id"],
-            "rel_gap_reduction": rel_gap_red,
-            "beats_length_mcp": bool(np.isfinite(s_gap) and np.isfinite(l_gap) and s_gap <= l_gap),
-            "worst_esl_fpr": float(v["ss_mcp_h3a"]["worst_esl_fpr"]),
-            "clean_ai_tpr_loss": max(0.0, ai_tpr_loss),
-            "neg_ctrl_abstention": float(v["ss_mcp_h3a"]["neg_ctrl_abstain_rate"]),
-            "neg_ctrl_fpr": float(v["ss_mcp_h3a"]["neg_ctrl_fpr"]),
-            "ai_abstention_in_esl_strata": float(v["ss_mcp_h3a"]["clean_ai_abstain_rate"])
-            if np.isfinite(v["ss_mcp_h3a"]["clean_ai_abstain_rate"])
-            else 0.0,
-            "typo_extra_fn": float(h3a.get("typo_extra_fn", 0.0)),
-            "p_key": "P2-F4",
-        }
+        gate_inputs["P2-F4"] = f4_input
 
     # --- P2-F5: H3b PS-WCP / Composed SS-WCP Shift Coverage ---
     if primary_mbert is not None and "h3b_shift_coverage" in primary_mbert.get("h3_conformal", {}):
@@ -2060,7 +2566,12 @@ def build_gates_and_holm(
         }
 
     # --- P2-F7: Engineering & Phase 1 Preservation Gate ---
-    gate_inputs["P2-F7"] = _check_engineering_gate()
+    gate_inputs["P2-F7"] = check_engineering_gate(
+        repo_root=repo_root,
+        pytest_returncode=pytest_returncode,
+        phase1_base_ref=phase1_base_ref,
+        storage_limit_bytes=storage_limit_bytes,
+    )
     gate_inputs["p_values"] = gate_pvals
 
     gates, holm_gates = p_report2.evaluate_phase2_gates([], gate_inputs=gate_inputs, holm_alpha=alpha_fwer)
@@ -2329,6 +2840,9 @@ def run_w7_pipeline(
     alpha_fwer: float = 0.05,
     skip_figures: bool = False,
     workers: int = 1,
+    pytest_returncode: Optional[int] = None,
+    phase1_base_ref: Optional[str] = None,
+    storage_limit_bytes: int = PHASE2_STORAGE_LIMIT_BYTES,
 ) -> Dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     fig_dir = out_dir / "figures"
@@ -2392,7 +2906,14 @@ def run_w7_pipeline(
             runs_out[out_key] = res
 
     h4_out = analyze_h4_velocity(pred_dir, n_resamples=n_resamples, out_dir=out_dir)
-    gates, holm_summary, _ = build_gates_and_holm(runs_out, h4_out, alpha_fwer=alpha_fwer)
+    gates, holm_summary, _ = build_gates_and_holm(
+        runs_out,
+        h4_out,
+        alpha_fwer=alpha_fwer,
+        pytest_returncode=pytest_returncode,
+        phase1_base_ref=phase1_base_ref,
+        storage_limit_bytes=storage_limit_bytes,
+    )
     seed_aggregates = _aggregate_multi_seed_runs(runs_out)
 
     # Top-level RAID OOD Contamination Guard & Headlines (strictly excluding barred runs)

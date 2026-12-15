@@ -234,3 +234,55 @@ jobs:
           assert spec["statistics"]["ss_wcp"]["min_human_stratum_size"] >= 250
           print("CITATION.cff and configs/phase2/phase2_spec.yaml validated.")
           PY
+
+      - name: Verify Phase 2 rendered manuscripts, deterministic template parity, and manifest
+        run: |
+          python experiments/phase2/verify_paper_numbers.py \
+            --summary results/phase2/summary_p2.json \
+            --docs docs/phase2/RESULTS_P2.md docs/phase2/paper_v2.md README.md \
+                   docs/phase2/PREREGISTRATION_P2.md docs/phase2/prior-art-addendum.md
+          python - <<'PY'
+          import hashlib
+          import importlib.util
+          import json
+          import shutil
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          spec = importlib.util.spec_from_file_location("parsec_manifest", Path("src/parsec/manifest.py"))
+          p_manifest = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(p_manifest)
+
+          import tempfile
+          tmp_dir = Path(tempfile.mkdtemp(dir="docs", prefix="_ci_render_"))
+          try:
+              subprocess.run(
+                  [
+                      sys.executable,
+                      "experiments/phase2/render_paper_p2.py",
+                      "--summary",
+                      "results/phase2/summary_p2.json",
+                      "--out-dir",
+                      str(tmp_dir),
+                      "--quiet",
+                  ],
+                  check=True,
+              )
+              for name in ("RESULTS_P2.md", "paper_v2.md"):
+                  committed = (Path("docs/phase2") / name).read_bytes()
+                  fresh = (tmp_dir / name).read_bytes()
+                  if committed != fresh:
+                      raise SystemExit(
+                          f"Rendered drift detected in docs/phase2/{name}: re-run render_paper_p2.py"
+                      )
+          finally:
+              shutil.rmtree(tmp_dir, ignore_errors=True)
+
+          m_path = Path("results/phase2/manifest_p2.json")
+          assert p_manifest.verify_manifest(m_path), "manifest_p2.json self-hash verification failed"
+          m = json.loads(m_path.read_text(encoding="utf-8"))
+          sum_sha = hashlib.sha256(Path("results/phase2/summary_p2.json").read_bytes()).hexdigest()
+          assert m["summary_sha256"] == sum_sha, "manifest_p2.json summary_sha256 mismatch"
+          print("Phase 2 render parity, paper number audit, and manifest integrity passed.")
+          PY

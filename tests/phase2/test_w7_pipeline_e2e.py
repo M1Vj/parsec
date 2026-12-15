@@ -652,7 +652,11 @@ def test_w7_pipeline_end_to_end_and_determinism(tmp_path: Path):
         g = gates[f"P2-F{i}"]
         assert g["status"] in {"pass", "fail", "kill"}, f"unexpected status for P2-F{i}: {g}"
         assert "hypothesis" in g and "reason" in g
-    assert gates["P2-F7"]["status"] == "pass"
+    # A synthetic analysis has no receipt for the completed test suite.
+    assert gates["P2-F7"]["status"] == "fail"
+    assert gates["P2-F7"]["evidence"]["pytest_verified"] is False
+    assert gates["P2-F7"]["evidence"]["pytest_returncode"] is None
+    assert gates["P2-F4"]["evidence"]["p_comparator"] == "length_mcp_2505_05084"
 
     holm_gate = summary["holm_bonferroni"]["gate_family"]
     assert holm_gate["alpha"] == pytest.approx(0.05)
