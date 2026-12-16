@@ -1,8 +1,14 @@
 # PARSEC Phase 2 — Offline Archive Audit Supplement (`@0bbd5da`)
 
-Read-only scientific audit of the archived Phase 2 analysis outputs (`results/phase2/summary_p2.json`, SHA-256 `6f9c5d64c3073aae904ff2448f0042c8ee31154df2536698822296e3f38bf68d`; `results/phase2/manifest_p2.json`, SHA-256 `e99a7290d4d85fbede0ad53f49935c43ecb4765b7d739e3890d831e0250ce70a`; and `metadata_json` headers only from the 23 `results/phase2/predictions/*.npz` archives). Reproducible via [`experiments/phase2/audit_archive_p2.py`](../../experiments/phase2/audit_archive_p2.py) without loading large arrays, training, installing dependencies, using the network, or reanalyzing full prediction tensors.
+The [offline audit](../../experiments/phase2/audit_archive_p2.py) reads the summary, manifest and `metadata_json` headers of 23 prediction archives. It does not reload the prediction arrays or repeat training. The archived files have the following SHA-256 digests.
 
-All seven pre-registered formal gate verdicts (`P2-F1` pass; `P2-F2`, `P2-F3`, `P2-F4`, `P2-F6` kill; `P2-F5`, `P2-F7` fail) are **preserved unchanged** and qualified below.
+| Input | SHA-256 |
+| --- | --- |
+| `summary_p2.json` file bytes | `6f9c5d64c3073aae904ff2448f0042c8ee31154df2536698822296e3f38bf68d` |
+| `manifest_p2.json` file bytes | `38bbb076b1f2ce0926f4f3270a445c9718362939abc9392d7830880ddc5cc178` |
+| Canonical manifest payload, compact sorted JSON excluding `manifest_sha256` | `e99a7290d4d85fbede0ad53f49935c43ecb4765b7d739e3890d831e0250ce70a` |
+
+This audit preserves the seven decisions recorded at `0bbd5da`. P2-F1 passed. P2-F2, P2-F3, P2-F4 and P2-F6 met kill criteria. P2-F5 and P2-F7 failed. The protocol and results first appeared together in the repository, so Git history does not establish the date of preregistration.
 
 ---
 
@@ -58,7 +64,7 @@ Inspected strictly via `np.load(path, allow_pickle=False)` reading ONLY `z["meta
 ## 2. Source-Confirmed Methodological Limitations
 
 1. **Density-Ratio Target Scoring Is Transductive (In-Sample 4/5 Folds), Not Held-Out:** In `experiments/phase2/w7_run_analysis.py` (`1185/1215` H3a, `1438/1458` H3b, `1538/1559` defense Pareto), the exact evaluation feature matrix (`shift_feats[m_esl]`, `shift_feats[s_idx]`, `shift_feats[pareto_idx]`) is passed as `X_shift_unlabeled` to `fit_density_ratio_irls()` (`src/parsec/shift_conformal.py:223-360`), and `predict_density_ratio()` then scores that same target matrix by averaging all `5` fold models. While `calib_fit` has an out-of-fold diagnostic (`oof_weights_calib_fit`), every target point was present in `4` of the `5` training folds when scored. Do **not** describe target-batch weighting or `SS-WCP`/`PS-WCP` target scores as held-out out-of-sample density-ratio evaluation.
-2. **H4 Pilot/Eval Split Reuse:** `experiments/phase2/w6_h4_velocity.py:522-538` samples the `1,000`-doc Burst-1 early-kill pilot (`500` `eval_esl` + `500` AI from `eval_paraphrase`/`eval_clean_raid`) directly from `vel_split == "eval_vel"`. `run_full()` (`w6_h4_velocity.py:613-649`) then scores all `8,000` rows of `vel_roots.parquet` without excluding those `1,000` pilot rows from `eval_vel` (`n = 6,000`). The pilot gate decision and full H4 evaluation therefore overlap on `1,000` documents.
+2. **Pilot domain and sample overlap.** The pilot sampled 500 human ESL essays and 500 AI texts from the clean and paraphrased RAID pools (`experiments/phase2/w6_h4_velocity.py:522–538`). Both source and authorship changed between classes. The pilot AUROC cannot isolate contraction velocity from domain differences. The full evaluation reused all 1,000 pilot documents within the 6,000-row `eval_vel` split.
 3. **Single-Pass RAID Paraphrase Proxy in H4 (`eval_paraphrase` Reported as `k = 2`):** `experiments/phase2/w1_data_spine.py:789-834` populates `vel_roots.parquet`'s `eval_paraphrase` stratum (`1,000` human + `1,000` AI) with single-pass RAID DIPPER rows (`attack == "paraphrase"`), noting it as a placeholder slot that could later be replaced with W2 $k = 1, 2$ unseen paraphrases. No downstream script replaced it; `w6_h4_velocity.py` and `w7_run_analysis.py:1768, 1853-1854` evaluate this single-pass RAID paraphrase stratum and store it under `rel_k2_ece_reduction` / `abs_k2_ece_gain`. H4 therefore measures single-pass RAID DIPPER paraphrase calibration, not unseen recursive $k = 2$ (`OLMo-2`/`Mistral`) trajectories.
 4. **Actual H2 Temperature Comparator (`calib_fit`-Only vs. `calib_fit` Union `calib_traj`):** `experiments/phase2/w7_run_analysis.py:857-859` fits `global_tscale` (`p_tscale`) strictly on clean `calib_fit` (`m_cfit`), whereas lines `926-938` fit `platt`, `dirichlet`, `isotonic`, `spline`, `static_qats`, and `dqats` on `m_cfit | m_ctraj` (clean + `Qwen2.5` calibration trajectories). On `mbert_large_clean_fit_s42`, D-QATS's `+21.06%` OOD ECE reduction vs. `global_tscale` (`0.2657 -> 0.2097`) compares across different calibration splits; against same-split shift-blind baselines on `m_cfit | m_ctraj`, D-QATS (`0.2097`) is worse than `spline` (`0.1250`), `isotonic` (`0.1268`), `platt` (`0.1303`), and `dirichlet` (`0.1408`), improving only `2.22%` over `static_qats` (`0.2145`) while adding `+0.0799` clean ID ECE drift (`0.0040 -> 0.0839`).
 
@@ -72,7 +78,7 @@ Commit `0bbd5da` patched `P2-F4` and `P2-F7` verdicts in `summary_p2.json` from 
 | --- | --- | --- | --- |
 | P2-F4 paired comparator | `paired_diff_ss_mcp_minus_length_mcp_esl_fpr` is absent; `p_comparator = global_split`, `p_raw = 1.0`, `p_holm = 1.0`, `beats_length_mcp = false` | Computes `paired_diff_ss_mcp_minus_length_mcp_esl_fpr` (`w7_run_analysis.py:1379-1386`) and sets `p_comparator = length_mcp_2505_05084` | None (`P2-F4` remains `kill` via `worst_esl_fpr = 0.9477 > 0.030`) |
 | P2-F7 storage snapshot | Freezes commit snapshot `storage_snapshot_commit = 06cf1fa1903f31f473579d9323ae6218b12a782b` (`329,653,637` bytes across `50` files vs `50,000,000` limit) | Measures live `git ls-files` tree (`329,655,797` bytes across `50` files at `0bbd5da`; `320,335,315` bytes in 23 NPZs) and omits `storage_snapshot_commit` | None (`P2-F7` remains `fail` on `exceeds_storage_limit`) |
-| P2-F7 pytest receipt | Records explicit verified receipt (`pytest_verified = true`, `pytest_passed = true`, `pytest_returncode = 0`, `pytest_status = passed`) | Fails closed (`pytest_verified = false`, `pytest_passed = false`, `pytest_status = unverified`) when run from the CLI. The Python API accepts `pytest_returncode=0` after a successful test run | None while storage fails; prevents silent `pass` without a verified test run |
+| P2-F7 test record | Commit `0bbd5da` retrospectively recorded `pytest_returncode = 0` and `pytest_verified = true`. The archive includes no corresponding test log or CI reference. | The CLI reports pytest as unverified. Python callers can pass the return code from an independent run. | P2-F7 fails on storage regardless of the recorded test result. |
 
 ---
 
@@ -80,13 +86,15 @@ Commit `0bbd5da` patched `P2-F4` and `P2-F7` verdicts in `summary_p2.json` from 
 
 | Gate | Formal Status | Formal Reason | Audit Qualification |
 | --- | --- | --- | --- |
-| `P2-F1` | `pass` | `clean_calibrated_and_paraphrase_degradation_confirmed` | Unchanged; note 5/6 `ModernBERT-large` runs used `max_length = 512` (`s2026` used `1024`). |
+| `P2-F1` | `pass` | `clean_calibrated_and_paraphrase_degradation_confirmed` | The best eligible clean ECE was `0.003463` on `mbert_large_para_aug_s1337`. The primary run, `mbert_large_clean_fit_s42`, had clean ECE `0.004018` and supplied the paired test and risk estimates. |
 | `P2-F2` | `kill` | `pointer_head_architectural_boundary` | Unchanged; canonical seed 42 clean `ECE_db = 0.0527 > 0.05`, while seeds `1337`/`2026` clear `0.05`. |
 | `P2-F3` | `kill` | `dqats_kill_criterion_triggered` | Unchanged; `+21.06 pct` ECE cut vs `global_tscale` reflects clean-only `calib_fit` comparator vs `calib_fit U calib_traj` D-QATS. |
 | `P2-F4` | `kill` | `ss_mcp_kill_criterion_triggered` | Unchanged; `K = 1` fallback collapses `SS-MCP` to `global_split`; archived `p_comparator = global_split` until a new W7 rerun computes Length-MCP paired bootstrap. |
 | `P2-F5` | `fail` | `ps_wcp_below_pass_threshold` | Unchanged; `+18.64 pct` AURC vs Mahalanobis ties `global_split` (`0.00 pct` incremental gain); canonical `mbert_s42` abstentions are `100 pct` empty sets; target density-ratio scoring is in-sample `4/5` folds. |
 | `P2-F6` | `kill` | `latency_unjustified_kill` | Unchanged; `p_holm = 0.0050` reflects significant *degradation* (`p_less = 1.0`, `p_greater = 0.0005`); pilot overlapped `eval_vel` (`1k/6k`); paraphrase stratum is single-pass RAID DIPPER proxy rather than recursive `k = 2`. |
-| `P2-F7` | `fail` | `engineering_check_failed` | Unchanged; archived storage snapshot (`329.65 MB` at `06cf1fa`) and pytest receipt (`rc = 0`) reflect `@0bbd5da` correction, whereas a live W7 rerun measures live tracked bytes and fails closed on pytest unless passed explicitly. |
+| `P2-F7` | `fail` | `engineering_check_failed` | The archived storage snapshot was `329.65 MB` at `06cf1fa`. Subsequent test runs cannot authenticate the original test record. |
+
+**Bootstrap resolution.** With 2,000 resamples, the smallest attainable two-sided p-value was `2/2001` (about 0.0010). P2-F1, P2-F3, P2-F5 and P2-F6 reached that minimum. Holm adjustment across the five tested gates gave all four `10/2001` (about 0.0050). The shared value reflects the resolution of the test. It does not establish equal effects or even a common direction. P2-F4 had both raw and adjusted p-values of 1. P2-F2 and P2-F7 had no p-values.
 
 ---
 

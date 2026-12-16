@@ -1,6 +1,7 @@
 """Focused lightweight tests for the read-only PARSEC Phase 2 archive audit."""
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import math
@@ -320,6 +321,18 @@ def test_strict_requires_archive_inventory(audit_mod, tmp_path, inventory, capsy
         path.write_text(json.dumps(inventory), encoding="utf-8")
     assert audit_mod.main(["--manifest", str(path), "--strict"]) == 1
     assert json.loads(capsys.readouterr().out)["all_checks_ok"] is False
+
+
+def test_archive_audit_distinguishes_file_and_payload_digests() -> None:
+    text = AUDIT_DOC.read_text(encoding="utf-8")
+    for path in (SUMMARY_PATH, MANIFEST_PATH):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert f"| `{path.name}` file bytes | `{digest}` |" in text
+    manifest = json.loads(MANIFEST_PATH.read_bytes())
+    embedded = manifest.pop("manifest_sha256")
+    canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
+    assert hashlib.sha256(canonical).hexdigest() == embedded
+    assert f"excluding `manifest_sha256` | `{embedded}` |" in text
 
 
 def test_archive_audit_markdown_is_gfm_valid() -> None:
