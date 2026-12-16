@@ -285,7 +285,7 @@ Per the recorded P0-2 policy (`train_normalize: false`), training never applies 
 
 ---
 
-## 3. Pillar 2 (H2): Bidirectional Multi-Dose Paraphrase Survival ($k = 0 \dots 4$) & D-QATS
+## 3. Pillar 2 (H2): Bidirectional Multi-Dose Paraphrase Survival (k = 0 to 4) & D-QATS
 
 - **Gate `P2-F3` (H2 D-QATS):** status `kill` (`p_raw=0.0010`, `p_holm=0.0050`, reason: `dqats_kill_criterion_triggered`).
 - **Primary Run (`mbert_large_clean_fit_s42`) Cross-Paraphraser OOD Summary (`OLMo-2-7B` + `Mistral-7B-v0.3`):**

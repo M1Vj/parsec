@@ -1169,6 +1169,15 @@ def test_github_chromium_mathjax_p0_rules(tmp_path: Path):
     assert any("exceeds cap 600" in e for e in res_html_cap["errors"])
 
 
+@pytest.mark.parametrize("name", ["paper_v2.md", "RESULTS_P2.md"])
+def test_h2_heading_has_plain_text_permalink_label(name):
+    # GitHub copies the original heading into the permalink's aria-label.
+    lines = (REPO_ROOT / "docs/phase2" / name).read_text(encoding="utf-8").splitlines()
+    headings = [s for s in lines if s.startswith("##") and "Bidirectional Multi-Dose Paraphrase Survival" in s]
+    assert len(headings) == 1
+    assert "(k = 0 to 4)" in headings[0]
+
+
 def test_committed_phase2_docs_match_renderer_verifier_and_manifest():
     """Guard real committed Phase 2 docs against template/prose drift, broken numbers, and manifest mismatch."""
     import hashlib

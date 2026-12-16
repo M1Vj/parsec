@@ -157,7 +157,7 @@ Across all seven recorded gates, `{{GATES_PASSED_COUNT}}` passed, `{{GATES_KILLE
 
 {{TABLE_UNICODE_AUDIT}}
 
-### 5.3 H2: Bidirectional Multi-Dose Paraphrase Survival ($k = 0 \dots 4$) & D-QATS
+### 5.3 H2: Bidirectional Multi-Dose Paraphrase Survival (k = 0 to 4) & D-QATS
 
 **Gate `P2-F3` (`{{GATE_P2_F3_STATUS}}`, `p_raw={{GATE_P2_F3_P_RAW}}`, `p_holm={{GATE_P2_F3_P_HOLM}}`):** Evaluated on unseen `OLMo-2-7B` and `Mistral-7B-v0.3` recursive trajectories for `{{PRIMARY_MBERT_RUN_ID}}`, D-QATS achieves overall OOD `ECE_db={{H2_DQATS_OOD_ECE}}` and Brier `{{H2_DQATS_OOD_BRIER}}`, compared with Global T-scaling (`ECE_db={{H2_TSCALE_OOD_ECE}}`, Brier `{{H2_TSCALE_OOD_BRIER}}`) and Static QATS (`ECE_db={{H2_SQATS_OOD_ECE}}`). This corresponds to a relative `ECE_db` reduction of `{{H2_REL_ECE_VS_TEMP}}` vs. Global T-scaling, a relative Brier reduction of `{{H2_REL_BRIER_VS_TEMP}}`, and a relative `ECE_db` reduction of `{{H2_REL_ECE_VS_STATIC_QATS}}` vs. Static QATS. Cross-paraphraser dose transfer achieves Spearman $\rho = {{H2_DOSE_SPEARMAN_RHO}}$, clean ID `ECE_db` drift is `{{H2_CLEAN_ECE_DRIFT}}`, and monotonic abstention (`risk@cov0.8 < risk@cov1.0` on unseen $k \in \{1, 2\}$) is `{{H2_MONOTONIC_ABSTENTION_K12}}`. Across doses $k = 0, 1, 2, 3, 4$, D-QATS tracks `{{H2_DQATS_K0_ECE}}` / `{{H2_DQATS_K1_ECE}}` / `{{H2_DQATS_K2_ECE}}` / `{{H2_DQATS_K3_ECE}}` / `{{H2_DQATS_K4_ECE}}` versus Global T-scaling's `{{H2_TSCALE_K0_ECE}}` / `{{H2_TSCALE_K1_ECE}}` / `{{H2_TSCALE_K2_ECE}}` / `{{H2_TSCALE_K3_ECE}}` / `{{H2_TSCALE_K4_ECE}}`.
 

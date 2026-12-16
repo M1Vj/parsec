@@ -253,7 +253,7 @@ Across all seven recorded gates, `1` passed, `4` triggered kill criteria, `2` fa
 | `zs_surprisal`                  | zero_width_space | 0.1470     | 0.2245      | 0.0775       | 0.3171     | 0.4986      | 0.1814       |
 | `zs_surprisal`                  | combined         | 0.1789     | 0.1840      | 0.0051       | 0.2000     | 0.2907      | 0.0907       |
 
-### 5.3 H2: Bidirectional Multi-Dose Paraphrase Survival ($k = 0 \dots 4$) & D-QATS
+### 5.3 H2: Bidirectional Multi-Dose Paraphrase Survival (k = 0 to 4) & D-QATS
 
 **Gate `P2-F3` (`kill`, `p_raw=0.0010`, `p_holm=0.0050`):** Evaluated on unseen `OLMo-2-7B` and `Mistral-7B-v0.3` recursive trajectories for `mbert_large_clean_fit_s42`, D-QATS achieves overall OOD `ECE_db=0.2097` and Brier `0.2169`, compared with Global T-scaling (`ECE_db=0.2657`, Brier `0.2713`) and Static QATS (`ECE_db=0.2145`). This corresponds to a relative `ECE_db` reduction of `0.2106` vs. Global T-scaling, a relative Brier reduction of `0.2006`, and a relative `ECE_db` reduction of `0.0222` vs. Static QATS. Cross-paraphraser dose transfer achieves Spearman $\rho = 0.1436$, clean ID `ECE_db` drift is `0.0799`, and monotonic abstention (`risk@cov0.8 < risk@cov1.0` on unseen $k \in \{1, 2\}$) is `true`. Across doses $k = 0, 1, 2, 3, 4$, D-QATS tracks `0.0860` / `0.2280` / `0.2274` / `0.2280` / `0.2316` versus Global T-scaling's `0.0047` / `0.2837` / `0.2929` / `0.3030` / `0.3120`.
 
