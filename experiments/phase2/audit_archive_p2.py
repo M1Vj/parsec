@@ -55,6 +55,89 @@ def _is_finite_number(value: Any) -> bool:
     )
 
 
+def _extract_finite_float(
+    mapping: Any,
+    key: str,
+    *,
+    path: str,
+    violations: List[str],
+    lo: Optional[float] = None,
+    hi: Optional[float] = None,
+    tol: float = 1e-12,
+) -> Optional[float]:
+    """Extract a required finite float from a dict, recording violations instead of failing silently."""
+    if not isinstance(mapping, dict) or key not in mapping:
+        violations.append(f"{path}:missing")
+        return None
+    raw = mapping[key]
+    if not _is_finite_number(raw):
+        violations.append(f"{path}:non_finite:{raw!r}")
+        return None
+    val = float(raw)
+    if lo is not None and val < lo - tol:
+        violations.append(f"{path}:below_bound:{val}<{lo}")
+        return None
+    if hi is not None and val > hi + tol:
+        violations.append(f"{path}:above_bound:{val}>{hi}")
+        return None
+    return val
+
+
+def _extract_tau_field(
+    tau_obj: Any,
+    *,
+    path: str,
+    violations: List[str],
+    lo: Optional[float] = None,
+    hi: Optional[float] = None,
+    tol: float = 1e-12,
+) -> tuple[Optional[float], bool]:
+    """Parse ``encode_tau_json`` dict into ``(finite_tau_or_none, is_unbounded)``."""
+    if not isinstance(tau_obj, dict) or "tau" not in tau_obj:
+        violations.append(f"{path}:missing_or_malformed")
+        return None, False
+    raw_tau = tau_obj["tau"]
+    is_unb = bool(tau_obj.get("tau_unbounded", False))
+    if raw_tau is None:
+        if not is_unb:
+            violations.append(f"{path}:null_tau_without_unbounded_flag")
+            return None, False
+        return None, True
+    if is_unb:
+        violations.append(f"{path}:finite_tau_with_unbounded_flag")
+        return None, True
+    if not _is_finite_number(raw_tau):
+        violations.append(f"{path}:non_finite:{raw_tau!r}")
+        return None, False
+    val = float(raw_tau)
+    if lo is not None and val < lo - tol:
+        violations.append(f"{path}:below_bound:{val}<{lo}")
+        return None, False
+    if hi is not None and val > hi + tol:
+        violations.append(f"{path}:above_bound:{val}>{hi}")
+        return None, False
+    return val, False
+
+
+def compute_empirical_weight_tv(weights: Sequence[float]) -> float:
+    """Reproduce ``parsec.shift_conformal.barber_tv_bound`` directly from weights.
+
+    Computes ``0.5 * mean(|(w / sum(w)) * n - 1|) = 0.5 * sum(|w_i / sum(w) - 1 / n|)``,
+    the total-variation distance between the self-normalized empirical weight distribution
+    and the uniform empirical distribution on ``{1, ..., n}``.
+    """
+    arr = np.asarray(weights, dtype=float)
+    if arr.ndim != 1 or arr.size == 0:
+        raise ValueError("weights must be a non-empty 1-D sequence")
+    if not np.all(np.isfinite(arr)) or np.any(arr < 0.0):
+        raise ValueError("weights must be finite and non-negative")
+    s1 = float(np.sum(arr))
+    if not math.isfinite(s1) or s1 <= 0.0:
+        raise ValueError("weights must have strictly positive finite sum")
+    w_norm = arr / s1
+    return float(0.5 * np.mean(np.abs(w_norm * float(arr.size) - 1.0)))
+
+
 def decompose_binary_set_rates(
     abstain_rate: float,
     mean_set_size: float,
@@ -138,23 +221,67 @@ def audit_aurc_attribution(
     primary_h3b = runs[primary_run_id]["h3_conformal"]["h3b_shift_coverage"]
     primary_streams: Dict[str, Any] = {}
     stored_rel_mismatches: List[str] = []
+    violations: List[str] = []
 
     for stream_key in H3B_STREAMS:
         sc = primary_h3b[stream_key]
-        mahal_aurc = float(sc["mahalanobis_ood_aurc"])
+        mahal_val = _extract_finite_float(
+            sc,
+            "mahalanobis_ood_aurc",
+            path=f"{primary_run_id}.{stream_key}.mahalanobis_ood_aurc",
+            violations=violations,
+            lo=0.0,
+            hi=1.0,
+        )
+        mahal_aurc = mahal_val if mahal_val is not None else float("nan")
+        if mahal_val is not None and mahal_val <= 0.0:
+            violations.append(f"{primary_run_id}.{stream_key}.mahalanobis_ood_aurc:non_positive")
         variants = sc["variants"]
-        global_aurc = float(variants["global_split"]["aurc"])
+        global_val = _extract_finite_float(
+            variants.get("global_split"),
+            "aurc",
+            path=f"{primary_run_id}.{stream_key}.global_split.aurc",
+            violations=violations,
+            lo=0.0,
+            hi=1.0,
+        )
+        global_aurc = global_val if global_val is not None else float("nan")
 
         per_variant: Dict[str, Any] = {}
         for vname in ALL_H3B_VARIANTS:
             vd = variants[vname]
-            aurc_v = float(vd["aurc"])
-            rel_mahal = (mahal_aurc - aurc_v) / mahal_aurc
-            stored_rel = float(vd["rel_aurc_vs_mahalanobis"])
-            if abs(rel_mahal - stored_rel) > rel_tol:
-                stored_rel_mismatches.append(f"{primary_run_id}:{stream_key}:{vname}")
-            diff_vs_global = aurc_v - global_aurc
-            rel_gain_vs_global = (global_aurc - aurc_v) / global_aurc if global_aurc > 0.0 else 0.0
+            aurc_val = _extract_finite_float(
+                vd,
+                "aurc",
+                path=f"{primary_run_id}.{stream_key}.{vname}.aurc",
+                violations=violations,
+                lo=0.0,
+                hi=1.0,
+            )
+            stored_val = _extract_finite_float(
+                vd,
+                "rel_aurc_vs_mahalanobis",
+                path=f"{primary_run_id}.{stream_key}.{vname}.rel_aurc_vs_mahalanobis",
+                violations=violations,
+            )
+            aurc_v = aurc_val if aurc_val is not None else float("nan")
+            stored_rel = stored_val if stored_val is not None else float("nan")
+            if mahal_val is not None and mahal_val > 0.0 and aurc_val is not None:
+                rel_mahal = (mahal_val - aurc_val) / mahal_val
+                if stored_val is not None and abs(rel_mahal - stored_val) > rel_tol:
+                    stored_rel_mismatches.append(f"{primary_run_id}:{stream_key}:{vname}")
+            else:
+                rel_mahal = float("nan")
+            diff_vs_global = (
+                aurc_val - global_val
+                if (aurc_val is not None and global_val is not None)
+                else float("nan")
+            )
+            rel_gain_vs_global = (
+                ((global_val - aurc_val) / global_val if global_val > 0.0 else 0.0)
+                if (aurc_val is not None and global_val is not None)
+                else float("nan")
+            )
             per_variant[vname] = {
                 "aurc": aurc_v,
                 "rel_gain_vs_mahalanobis": rel_mahal,
@@ -164,14 +291,17 @@ def audit_aurc_attribution(
             }
 
         four_vals = [per_variant[v]["aurc"] for v in FOUR_TIED_VARIANTS]
-        max_four_spread = max(four_vals) - min(four_vals)
+        four_finite = all(_is_finite_number(x) for x in four_vals)
+        max_four_spread = (max(four_vals) - min(four_vals)) if four_finite else float("nan")
         primary_streams[stream_key] = {
             "n_stream": int(sc["n_stream"]),
             "mahalanobis_ood_aurc": mahal_aurc,
-            "four_variant_tie": bool(max_four_spread <= tie_tol),
+            "four_variant_tie": bool(four_finite and max_four_spread <= tie_tol),
             "four_variant_max_spread": float(max_four_spread),
-            "ss_wcp_incremental_gain_vs_global_abs": float(
-                global_aurc - per_variant["ss_wcp_full"]["aurc"]
+            "ss_wcp_incremental_gain_vs_global_abs": (
+                float(global_aurc - per_variant["ss_wcp_full"]["aurc"])
+                if (_is_finite_number(global_aurc) and _is_finite_number(per_variant["ss_wcp_full"]["aurc"]))
+                else float("nan")
             ),
             "ss_wcp_incremental_gain_vs_global_rel": float(
                 per_variant["ss_wcp_full"]["rel_gain_vs_global"]
@@ -193,13 +323,27 @@ def audit_aurc_attribution(
         for rid, rdata in sorted(runs.items()):
             sc = rdata["h3_conformal"]["h3b_shift_coverage"][stream_key]
             v = sc["variants"]
-            mahal = float(sc["mahalanobis_ood_aurc"])
-            g = float(v["global_split"]["aurc"])
-            ss = float(v["ss_mcp_h3a"]["aurc"])
-            ps = float(v["ps_wcp_h3b"]["aurc"])
-            sw = float(v["ss_wcp_full"]["aurc"])
-
+            mahal = _extract_finite_float(
+                sc, "mahalanobis_ood_aurc", path=f"{rid}.{stream_key}.mahalanobis_ood_aurc", violations=violations, lo=0.0, hi=1.0
+            )
+            g = _extract_finite_float(
+                v.get("global_split"), "aurc", path=f"{rid}.{stream_key}.global_split.aurc", violations=violations, lo=0.0, hi=1.0
+            )
+            ss = _extract_finite_float(
+                v.get("ss_mcp_h3a"), "aurc", path=f"{rid}.{stream_key}.ss_mcp_h3a.aurc", violations=violations, lo=0.0, hi=1.0
+            )
+            ps = _extract_finite_float(
+                v.get("ps_wcp_h3b"), "aurc", path=f"{rid}.{stream_key}.ps_wcp_h3b.aurc", violations=violations, lo=0.0, hi=1.0
+            )
+            sw = _extract_finite_float(
+                v.get("ss_wcp_full"), "aurc", path=f"{rid}.{stream_key}.ss_wcp_full.aurc", violations=violations, lo=0.0, hi=1.0
+            )
             n_runs += 1
+            if any(x is None for x in (mahal, g, ss, ps, sw)) or (mahal is not None and mahal <= 0.0):
+                if mahal is not None and mahal <= 0.0:
+                    violations.append(f"{rid}.{stream_key}.mahalanobis_ood_aurc:non_positive")
+                continue
+
             if abs(g - ss) <= tie_tol:
                 n_global_eq_ss_mcp += 1
             if abs(ps - sw) <= tie_tol:
@@ -235,11 +379,20 @@ def audit_aurc_attribution(
             entry["per_run"] = per_run_100
         cross_run_by_stream[stream_key] = entry
 
-    gate_f5_rel = float(summary["gates"]["P2-F5"]["evidence"]["rel_aurc_vs_mahalanobis"])
+    gate_f5_rel = _extract_finite_float(
+        summary.get("gates", {}).get("P2-F5", {}).get("evidence"),
+        "rel_aurc_vs_mahalanobis",
+        path="gates.P2-F5.evidence.rel_aurc_vs_mahalanobis",
+        violations=violations,
+    )
     primary_100_rel = primary_streams["rate_100pct"]["variants"]["ss_wcp_full"][
         "rel_gain_vs_mahalanobis"
     ]
-    gate_f5_match = abs(gate_f5_rel - primary_100_rel) <= rel_tol
+    gate_f5_match = bool(
+        gate_f5_rel is not None
+        and _is_finite_number(primary_100_rel)
+        and abs(gate_f5_rel - primary_100_rel) <= rel_tol
+    )
 
     return {
         "primary_run_id": primary_run_id,
@@ -247,10 +400,12 @@ def audit_aurc_attribution(
         "cross_run_summary": cross_run_by_stream,
         "p2_f5_rel_aurc_matches_recomputed": bool(gate_f5_match),
         "stored_rel_mismatches": stored_rel_mismatches,
+        "violations": violations,
         "checks_ok": bool(
             primary_streams["rate_100pct"]["four_variant_tie"]
             and gate_f5_match
             and not stored_rel_mismatches
+            and not violations
         ),
     }
 
@@ -277,8 +432,8 @@ def audit_binary_set_decomposition(
             for vname in ALL_H3B_VARIANTS:
                 vd = variants[vname]
                 dec = decompose_binary_set_rates(
-                    vd["abstain_rate"],
-                    vd["mean_set_size"],
+                    vd.get("abstain_rate"),
+                    vd.get("mean_set_size"),
                     tol=tol,
                 )
                 total_cells += 1
@@ -328,57 +483,77 @@ def audit_binary_set_decomposition(
 
 def audit_h4_direction(summary: Dict[str, Any], *, tol: float = 1e-12) -> Dict[str, Any]:
     """Verify H4 velocity test direction, CI sign, Holm rejection, and preserved kill status."""
-    h4 = summary["h4_velocity"]
-    gate = summary["gates"]["P2-F6"]
-    holm_gf = summary["holm_bonferroni"]["gate_family"]
-    pd = h4["paired_diff_vel_minus_base_para_ece"]
+    violations: List[str] = []
+    h4 = summary.get("h4_velocity") or {}
+    gate = (summary.get("gates") or {}).get("P2-F6") or {}
+    holm_gf = (summary.get("holm_bonferroni") or {}).get("gate_family") or {}
+    pd = h4.get("paired_diff_vel_minus_base_para_ece") or {}
 
-    para_base = float(h4["para_ece_base"])
-    para_vel = float(h4["para_ece_vel"])
-    recomputed_diff = para_vel - para_base
-    recomputed_gain = para_base - para_vel
+    para_base = _extract_finite_float(h4, "para_ece_base", path="h4_velocity.para_ece_base", violations=violations)
+    para_vel = _extract_finite_float(h4, "para_ece_vel", path="h4_velocity.para_ece_vel", violations=violations)
+    abs_gain = _extract_finite_float(h4, "abs_k2_ece_gain", path="h4_velocity.abs_k2_ece_gain", violations=violations)
+    rel_red = _extract_finite_float(h4, "rel_k2_ece_reduction", path="h4_velocity.rel_k2_ece_reduction", violations=violations)
+    pilot_auroc = _extract_finite_float(h4, "pilot_auroc", path="h4_velocity.pilot_auroc", violations=violations)
+    esl_fpr_base = _extract_finite_float(h4, "esl_fpr_base", path="h4_velocity.esl_fpr_base", violations=violations)
+    esl_fpr_vel = _extract_finite_float(h4, "esl_fpr_vel", path="h4_velocity.esl_fpr_vel", violations=violations)
+    rel_esl_red = _extract_finite_float(h4, "rel_esl_fpr_reduction", path="h4_velocity.rel_esl_fpr_reduction", violations=violations)
 
-    diff_point = float(pd["diff_point"])
-    ci_lo = float(pd["lo"])
-    ci_hi = float(pd["hi"])
-    p_greater = float(pd["p_greater"])
-    p_less = float(pd["p_less"])
-    p_two_sided = float(pd["p_two_sided"])
+    diff_point = _extract_finite_float(pd, "diff_point", path="h4_velocity.paired_diff.diff_point", violations=violations)
+    ci_lo = _extract_finite_float(pd, "lo", path="h4_velocity.paired_diff.lo", violations=violations)
+    ci_hi = _extract_finite_float(pd, "hi", path="h4_velocity.paired_diff.hi", violations=violations)
+    p_greater = _extract_finite_float(pd, "p_greater", path="h4_velocity.paired_diff.p_greater", violations=violations)
+    p_less = _extract_finite_float(pd, "p_less", path="h4_velocity.paired_diff.p_less", violations=violations)
+    p_two_sided = _extract_finite_float(pd, "p_two_sided", path="h4_velocity.paired_diff.p_two_sided", violations=violations)
 
-    gate_p_raw = float(gate["p_raw"])
-    gate_p_holm = float(gate["p_holm"])
-    holm_reject = bool(holm_gf["reject"]["P2-F6"])
+    gate_p_raw = _extract_finite_float(gate, "p_raw", path="gates.P2-F6.p_raw", violations=violations)
+    gate_p_holm = _extract_finite_float(gate, "p_holm", path="gates.P2-F6.p_holm", violations=violations)
+    holm_reject = bool((holm_gf.get("reject") or {}).get("P2-F6", False))
 
-    diff_consistent = (
-        abs(recomputed_diff - diff_point) <= tol
-        and abs(recomputed_gain - float(h4["abs_k2_ece_gain"])) <= tol
+    diff_consistent = bool(
+        para_base is not None
+        and para_vel is not None
+        and diff_point is not None
+        and abs_gain is not None
+        and abs((para_vel - para_base) - diff_point) <= tol
+        and abs((para_base - para_vel) - abs_gain) <= tol
     )
-    uses_two_sided_p = abs(gate_p_raw - p_two_sided) <= tol
-    direction_is_degradation = bool(diff_point > 0.0 and ci_lo > 0.0 and p_less >= 0.999)
+    uses_two_sided_p = bool(
+        gate_p_raw is not None
+        and p_two_sided is not None
+        and abs(gate_p_raw - p_two_sided) <= tol
+    )
+    direction_is_degradation = bool(
+        diff_point is not None
+        and ci_lo is not None
+        and p_less is not None
+        and diff_point > 0.0
+        and ci_lo > 0.0
+        and p_less >= 0.999
+    )
     holm_rejects_in_degradation_direction = bool(holm_reject and direction_is_degradation)
     formal_kill_preserved = bool(
         gate.get("status") == "kill" and gate.get("reason") == "latency_unjustified_kill"
     )
 
     return {
-        "n_calib_vel": int(h4["n_calib_vel"]),
-        "n_eval_vel": int(h4["n_eval_vel"]),
-        "pilot_auroc": float(h4["pilot_auroc"]),
-        "pilot_verdict": h4["pilot_verdict"],
-        "esl_fpr_base": float(h4["esl_fpr_base"]),
-        "esl_fpr_vel": float(h4["esl_fpr_vel"]),
-        "rel_esl_fpr_reduction": float(h4["rel_esl_fpr_reduction"]),
+        "n_calib_vel": int(h4["n_calib_vel"]) if isinstance(h4.get("n_calib_vel"), int) else None,
+        "n_eval_vel": int(h4["n_eval_vel"]) if isinstance(h4.get("n_eval_vel"), int) else None,
+        "pilot_auroc": pilot_auroc,
+        "pilot_verdict": h4.get("pilot_verdict"),
+        "esl_fpr_base": esl_fpr_base,
+        "esl_fpr_vel": esl_fpr_vel,
+        "rel_esl_fpr_reduction": rel_esl_red,
         "para_ece_base": para_base,
         "para_ece_vel": para_vel,
         "diff_vel_minus_base": diff_point,
-        "abs_k2_ece_gain": float(h4["abs_k2_ece_gain"]),
-        "rel_k2_ece_reduction": float(h4["rel_k2_ece_reduction"]),
+        "abs_k2_ece_gain": abs_gain,
+        "rel_k2_ece_reduction": rel_red,
         "ci_95_vel_minus_base": [ci_lo, ci_hi],
         "p_greater_vel_worse": p_greater,
         "p_less_vel_better": p_less,
         "p_two_sided": p_two_sided,
-        "gate_status": gate["status"],
-        "gate_reason": gate["reason"],
+        "gate_status": gate.get("status"),
+        "gate_reason": gate.get("reason"),
         "gate_p_raw": gate_p_raw,
         "gate_p_holm": gate_p_holm,
         "holm_gate_family_reject": holm_reject,
@@ -387,7 +562,10 @@ def audit_h4_direction(summary: Dict[str, Any], *, tol: float = 1e-12) -> Dict[s
         "direction_is_degradation": direction_is_degradation,
         "holm_rejects_in_degradation_direction": holm_rejects_in_degradation_direction,
         "formal_kill_preserved": formal_kill_preserved,
-        "checks_ok": bool(diff_consistent and uses_two_sided_p and formal_kill_preserved),
+        "violations": violations,
+        "checks_ok": bool(
+            not violations and diff_consistent and uses_two_sided_p and formal_kill_preserved
+        ),
     }
 
 
@@ -625,16 +803,37 @@ def audit_archived_vs_rerun_and_comparators(
     has_paired_global = h3a.get("paired_diff_ss_mcp_minus_global_esl_fpr") is not None
 
     # 2. H2 calibrator comparison on primary run (global_tscale fitted on calib_fit only vs others on calib_fit|calib_traj)
+    violations: List[str] = []
     h2 = run["h2_survival"]
-    h2_calibrators = {
-        cname: {
-            "clean_id_ece_db": float(cv["clean_id_ece_db"]),
-            "ood_traj_ece_db": float(cv["overall_ood_traj"]["ece_db"]),
-            "ood_traj_brier": float(cv["overall_ood_traj"]["brier"]),
-            "ood_traj_auroc": float(cv["overall_ood_traj"]["auroc"]),
+    h2_calibrators: Dict[str, Any] = {}
+    for cname, cv in sorted((h2.get("by_calibrator") or {}).items()):
+        oot = cv.get("overall_ood_traj") if isinstance(cv, dict) else None
+        h2_calibrators[cname] = {
+            "clean_id_ece_db": _extract_finite_float(
+                cv, "clean_id_ece_db", path=f"{primary_run_id}.h2.{cname}.clean_id_ece_db", violations=violations
+            ),
+            "ood_traj_ece_db": _extract_finite_float(
+                oot, "ece_db", path=f"{primary_run_id}.h2.{cname}.ood_traj_ece_db", violations=violations
+            ),
+            "ood_traj_brier": _extract_finite_float(
+                oot, "brier", path=f"{primary_run_id}.h2.{cname}.ood_traj_brier", violations=violations
+            ),
+            "ood_traj_auroc": _extract_finite_float(
+                oot, "auroc", path=f"{primary_run_id}.h2.{cname}.ood_traj_auroc", violations=violations
+            ),
         }
-        for cname, cv in sorted(h2["by_calibrator"].items())
-    }
+    rel_ece_vs_temp = _extract_finite_float(
+        h2, "rel_ece_vs_temp", path=f"{primary_run_id}.h2.rel_ece_vs_temp", violations=violations
+    )
+    rel_brier_vs_temp = _extract_finite_float(
+        h2, "rel_brier_vs_temp", path=f"{primary_run_id}.h2.rel_brier_vs_temp", violations=violations
+    )
+    rel_ece_vs_static_qats = _extract_finite_float(
+        h2, "rel_ece_vs_static_qats", path=f"{primary_run_id}.h2.rel_ece_vs_static_qats", violations=violations
+    )
+    clean_ece_drift = _extract_finite_float(
+        h2, "clean_ece_drift", path=f"{primary_run_id}.h2.clean_ece_drift", violations=violations
+    )
 
     # 3. Manifest sha256 verification for summary_p2.json
     summary_sha_actual: Optional[str] = None
@@ -685,14 +884,930 @@ def audit_archived_vs_rerun_and_comparators(
         "h2_temperature_comparator": {
             "global_tscale_fit_split": "calib_fit_only",
             "other_h2_calibrators_fit_split": "calib_fit_union_calib_traj",
-            "rel_ece_vs_temp": float(h2["rel_ece_vs_temp"]),
-            "rel_brier_vs_temp": float(h2["rel_brier_vs_temp"]),
-            "rel_ece_vs_static_qats": float(h2["rel_ece_vs_static_qats"]),
-            "clean_ece_drift": float(h2["clean_ece_drift"]),
+            "rel_ece_vs_temp": rel_ece_vs_temp,
+            "rel_brier_vs_temp": rel_brier_vs_temp,
+            "rel_ece_vs_static_qats": rel_ece_vs_static_qats,
+            "clean_ece_drift": clean_ece_drift,
             "by_calibrator": h2_calibrators,
         },
         "preserved_formal_gates": formal_gates,
-        "checks_ok": bool(summary_sha_matches_manifest is not False),
+        "violations": violations,
+        "checks_ok": bool(summary_sha_matches_manifest is not False and not violations),
+    }
+
+
+def audit_p_for_h3_threshold_mismatch(
+    summary: Dict[str, Any],
+    *,
+    primary_run_id: str = PRIMARY_RUN_DEFAULT,
+    tol: float = 1e-12,
+) -> Dict[str, Any]:
+    """Trace W7's ``p_for_h3`` threshold choice (Global T-scaling ``tau_cal`` vs D-QATS ``tau_dq``).
+
+    In ``experiments/phase2/w7_run_analysis.py``:
+      * ``tau_cal`` is calibrated on ``p_tscale[calib_conf]`` (lines 859-860).
+      * When H2 is available, ``p_for_h3 = p_dqats`` (line 1123).
+      * H3b AURC (lines 1417, 1465, 1484) and Defense Pareto ``ss_wcp`` / ``mahalanobis_ood``
+        (lines 1563-1565, 1581-1583) pass ``p_for_h3`` together with ``tau=tau_cal`` (Global T-scaling),
+        whereas Defense Pareto ``dqats`` (lines 1520-1521) passes ``p_dqats`` with ``tau=tau_dq``.
+
+    Never assumes a universal direction for corrected AURC; recomputing corrected H3b and Defense
+    Pareto AURC requires raw prediction tensors.
+    """
+    violations: List[str] = []
+    runs = summary.get("runs")
+    if not isinstance(runs, dict) or not runs:
+        violations.append("runs:missing_or_empty")
+        return {
+            "primary_run_id": primary_run_id,
+            "n_runs": 0,
+            "violations": violations,
+            "checks_ok": False,
+        }
+    if primary_run_id not in runs:
+        violations.append(f"primary_run:{primary_run_id}:missing")
+
+    n_h2_available = 0
+    n_p_for_h3_dqats = 0
+    n_tau_top_eq_h2_ts = 0
+    n_tau_mismatch = 0
+    n_tau_dq_gt_ts = 0
+    n_tau_dq_lt_ts = 0
+    n_dp_mahal_eq_h3b_100 = 0
+    n_dp_dq_aurc_lt_h3b_gs = 0
+    n_dp_dq_aurc_gt_h3b_gs = 0
+    per_run: Dict[str, Any] = {}
+
+    for rid, rdata in sorted(runs.items()):
+        if not isinstance(rdata, dict):
+            violations.append(f"{rid}:run_entry_not_dict")
+            continue
+
+        tau_top, tau_top_unb = _extract_tau_field(
+            rdata.get("tau_cal_1pct"),
+            path=f"{rid}.tau_cal_1pct",
+            violations=violations,
+            lo=0.0,
+            hi=1.0,
+            tol=tol,
+        )
+        h2 = rdata.get("h2_survival")
+        if not isinstance(h2, dict) or not isinstance(h2.get("available"), bool):
+            violations.append(f"{rid}.h2_survival.available:missing_or_non_bool")
+            continue
+        h2_avail = bool(h2["available"])
+        if h2_avail:
+            n_h2_available += 1
+            n_p_for_h3_dqats += 1
+        p_for_h3_source = "p_dqats" if h2_avail else "p_tscale"
+
+        tau_ts: Optional[float] = None
+        tau_dq: Optional[float] = None
+        tau_ts_unb = False
+        tau_dq_unb = False
+        if h2_avail:
+            by_cal = h2.get("by_calibrator")
+            if not isinstance(by_cal, dict):
+                violations.append(f"{rid}.h2_survival.by_calibrator:missing_or_malformed")
+                continue
+            ts_cal = by_cal.get("global_tscale")
+            dq_cal = by_cal.get("dqats")
+            tau_ts, tau_ts_unb = _extract_tau_field(
+                ts_cal.get("tau_cal") if isinstance(ts_cal, dict) else None,
+                path=f"{rid}.h2.global_tscale.tau_cal",
+                violations=violations,
+                lo=0.0,
+                hi=1.0,
+                tol=tol,
+            )
+            tau_dq, tau_dq_unb = _extract_tau_field(
+                dq_cal.get("tau_cal") if isinstance(dq_cal, dict) else None,
+                path=f"{rid}.h2.dqats.tau_cal",
+                violations=violations,
+                lo=0.0,
+                hi=1.0,
+                tol=tol,
+            )
+            if tau_top is not None and tau_ts is not None:
+                if abs(tau_top - tau_ts) <= tol:
+                    n_tau_top_eq_h2_ts += 1
+                else:
+                    violations.append(
+                        f"{rid}:tau_cal_1pct_mismatch_h2_global_tscale:{tau_top}!={tau_ts}"
+                    )
+            elif tau_top_unb != tau_ts_unb:
+                violations.append(f"{rid}:tau_cal_1pct_unbounded_mismatch_h2_global_tscale")
+
+        tau_diff: Optional[float] = None
+        abs_tau_diff: Optional[float] = None
+        tau_mismatched = False
+        if tau_ts is not None and tau_dq is not None:
+            tau_diff = tau_dq - tau_ts
+            abs_tau_diff = abs(tau_diff)
+            if abs_tau_diff > tol:
+                tau_mismatched = True
+                n_tau_mismatch += 1
+                if tau_diff > tol:
+                    n_tau_dq_gt_ts += 1
+                elif tau_diff < -tol:
+                    n_tau_dq_lt_ts += 1
+
+        # Cross-check defense_pareto vs h3b rate_100pct (both evaluate idx_k1_ood)
+        dp = rdata.get("defense_pareto")
+        h3b_100 = (
+            (rdata.get("h3_conformal") or {})
+            .get("h3b_shift_coverage", {})
+            .get("rate_100pct")
+        )
+        dp_dq_aurc: Optional[float] = None
+        dp_sswcp_aurc: Optional[float] = None
+        dp_mahal_aurc: Optional[float] = None
+        h3b_gs_aurc: Optional[float] = None
+        h3b_sw_aurc: Optional[float] = None
+        h3b_mahal_aurc: Optional[float] = None
+        dp_mahal_matches: Optional[bool] = None
+        dp_dq_minus_h3b_gs: Optional[float] = None
+
+        if not isinstance(dp, dict) or not isinstance(h3b_100, dict):
+            violations.append(f"{rid}:defense_pareto_or_h3b_rate_100pct_missing")
+        else:
+            dp_ops = dp.get("operating_points") or {}
+            dp_rc = dp.get("risk_coverage_curves") or {}
+            h3b_vars = h3b_100.get("variants") or {}
+
+            dp_n = dp.get("n_eval")
+            h3b_n = h3b_100.get("n_stream")
+            if not (isinstance(dp_n, int) and not isinstance(dp_n, bool) and dp_n > 0):
+                violations.append(f"{rid}.defense_pareto.n_eval:invalid")
+            if not (isinstance(h3b_n, int) and not isinstance(h3b_n, bool) and h3b_n > 0):
+                violations.append(f"{rid}.h3b.rate_100pct.n_stream:invalid")
+            if isinstance(dp_n, int) and isinstance(h3b_n, int) and dp_n != h3b_n:
+                violations.append(f"{rid}:defense_pareto_n_eval_mismatch_h3b_100:{dp_n}!={h3b_n}")
+
+            dp_dq_aurc = _extract_finite_float(
+                dp_ops.get("dqats"),
+                "aurc",
+                path=f"{rid}.defense_pareto.dqats.aurc",
+                violations=violations,
+                lo=0.0,
+                hi=1.0,
+            )
+            dp_sswcp_aurc = _extract_finite_float(
+                dp_ops.get("ss_wcp"),
+                "aurc",
+                path=f"{rid}.defense_pareto.ss_wcp.aurc",
+                violations=violations,
+                lo=0.0,
+                hi=1.0,
+            )
+            dp_mahal_aurc = _extract_finite_float(
+                dp_rc.get("mahalanobis_ood"),
+                "aurc",
+                path=f"{rid}.defense_pareto.mahalanobis_ood.aurc",
+                violations=violations,
+                lo=0.0,
+                hi=1.0,
+            )
+            h3b_gs_aurc = _extract_finite_float(
+                h3b_vars.get("global_split"),
+                "aurc",
+                path=f"{rid}.h3b.rate_100pct.global_split.aurc",
+                violations=violations,
+                lo=0.0,
+                hi=1.0,
+            )
+            h3b_sw_aurc = _extract_finite_float(
+                h3b_vars.get("ss_wcp_full"),
+                "aurc",
+                path=f"{rid}.h3b.rate_100pct.ss_wcp_full.aurc",
+                violations=violations,
+                lo=0.0,
+                hi=1.0,
+            )
+            h3b_mahal_aurc = _extract_finite_float(
+                h3b_100,
+                "mahalanobis_ood_aurc",
+                path=f"{rid}.h3b.rate_100pct.mahalanobis_ood_aurc",
+                violations=violations,
+                lo=0.0,
+                hi=1.0,
+            )
+
+            if dp_mahal_aurc is not None and h3b_mahal_aurc is not None:
+                dp_mahal_matches = abs(dp_mahal_aurc - h3b_mahal_aurc) <= tol
+                if dp_mahal_matches:
+                    n_dp_mahal_eq_h3b_100 += 1
+                else:
+                    violations.append(
+                        f"{rid}:dp_mahal_aurc_mismatch_h3b_100:{dp_mahal_aurc}!={h3b_mahal_aurc}"
+                    )
+            if dp_dq_aurc is not None and h3b_gs_aurc is not None:
+                dp_dq_minus_h3b_gs = dp_dq_aurc - h3b_gs_aurc
+                if dp_dq_minus_h3b_gs < -tol:
+                    n_dp_dq_aurc_lt_h3b_gs += 1
+                elif dp_dq_minus_h3b_gs > tol:
+                    n_dp_dq_aurc_gt_h3b_gs += 1
+
+        per_run[rid] = {
+            "h2_available": h2_avail,
+            "p_for_h3_source": p_for_h3_source,
+            "tau_tscale_1pct": tau_ts if tau_ts is not None else tau_top,
+            "tau_dqats_1pct": tau_dq,
+            "tau_diff_dqats_minus_tscale": tau_diff,
+            "abs_tau_diff": abs_tau_diff,
+            "tau_mismatched": tau_mismatched,
+            "dp_dqats_aurc": dp_dq_aurc,
+            "dp_sswcp_aurc": dp_sswcp_aurc,
+            "dp_mahalanobis_aurc": dp_mahal_aurc,
+            "h3b_100_global_split_aurc": h3b_gs_aurc,
+            "h3b_100_ss_wcp_aurc": h3b_sw_aurc,
+            "h3b_100_mahalanobis_aurc": h3b_mahal_aurc,
+            "dp_mahal_matches_h3b_100": dp_mahal_matches,
+            "dp_dqats_minus_h3b_100_global_aurc": dp_dq_minus_h3b_gs,
+        }
+
+    comparable = [
+        (rid, rec)
+        for rid, rec in per_run.items()
+        if rec["abs_tau_diff"] is not None
+    ]
+    min_diff_entry = None
+    max_diff_entry = None
+    if comparable:
+        min_rid, min_rec = min(comparable, key=lambda kv: (kv[1]["abs_tau_diff"], kv[0]))
+        max_rid, max_rec = max(comparable, key=lambda kv: (kv[1]["abs_tau_diff"], kv[0]))
+        min_diff_entry = {
+            "run_id": min_rid,
+            "tau_tscale_1pct": min_rec["tau_tscale_1pct"],
+            "tau_dqats_1pct": min_rec["tau_dqats_1pct"],
+            "tau_diff_dqats_minus_tscale": min_rec["tau_diff_dqats_minus_tscale"],
+            "abs_tau_diff": min_rec["abs_tau_diff"],
+        }
+        max_diff_entry = {
+            "run_id": max_rid,
+            "tau_tscale_1pct": max_rec["tau_tscale_1pct"],
+            "tau_dqats_1pct": max_rec["tau_dqats_1pct"],
+            "tau_diff_dqats_minus_tscale": max_rec["tau_diff_dqats_minus_tscale"],
+            "abs_tau_diff": max_rec["abs_tau_diff"],
+        }
+
+    return {
+        "primary_run_id": primary_run_id,
+        "n_runs": len(runs),
+        "n_h2_available_runs": n_h2_available,
+        "n_p_for_h3_is_dqats": n_p_for_h3_dqats,
+        "n_tau_cal_matches_h2_tscale": n_tau_top_eq_h2_ts,
+        "n_tau_mismatch_runs": n_tau_mismatch,
+        "n_tau_dqats_gt_tscale": n_tau_dq_gt_ts,
+        "n_tau_dqats_lt_tscale": n_tau_dq_lt_ts,
+        "n_dp_mahal_matches_h3b_100_mahal": n_dp_mahal_eq_h3b_100,
+        "n_dp_dqats_aurc_lt_h3b_global": n_dp_dq_aurc_lt_h3b_gs,
+        "n_dp_dqats_aurc_gt_h3b_global": n_dp_dq_aurc_gt_h3b_gs,
+        "min_abs_tau_diff": min_diff_entry,
+        "max_abs_tau_diff": max_diff_entry,
+        "primary_run": per_run.get(primary_run_id),
+        "source_trace": {
+            "tau_cal_source": "global_tscale on calib_conf (w7_run_analysis.py:859-860)",
+            "p_for_h3_when_h2_available": "p_dqats (w7_run_analysis.py:1123)",
+            "h3b_aurc_threshold_passed": "tau_cal (global_tscale) with p_for_h3 (w7_run_analysis.py:1417, 1465, 1484)",
+            "defense_pareto_dqats_threshold_passed": "tau_dq (dqats) with p_dqats (w7_run_analysis.py:1520-1521)",
+            "defense_pareto_sswcp_and_mahal_threshold_passed": "tau_cal (global_tscale) with p_for_h3 (w7_run_analysis.py:1563-1565, 1581-1583)",
+            "corrected_aurc_direction_assumed": False,
+            "corrected_aurc_direction_note": (
+                "Shifting tau from tau_tscale to tau_dqats can either increase or decrease AURC "
+                "depending on score and label distributions; recomputing corrected H3b and defense "
+                "Pareto AURC requires raw prediction tensors."
+            ),
+        },
+        "per_run": per_run,
+        "violations": violations,
+        "checks_ok": bool(len(runs) > 0 and len(violations) == 0),
+    }
+
+
+def audit_length_mcp_variant(
+    summary: Dict[str, Any],
+    *,
+    primary_run_id: str = PRIMARY_RUN_DEFAULT,
+    tol: float = 1e-12,
+) -> Dict[str, Any]:
+    """Confirm archived ``length_mcp_2505_05084`` is length-binned ``SSWCP``, not forced-binary ``LengthBinnedMCP``.
+
+    Reports observed unbounded/abstention rates alongside FPR across runs without causal attribution.
+    """
+    violations: List[str] = []
+    runs = summary.get("runs")
+    if not isinstance(runs, dict) or not runs:
+        violations.append("runs:missing_or_empty")
+        return {
+            "primary_run_id": primary_run_id,
+            "n_runs": 0,
+            "violations": violations,
+            "checks_ok": False,
+        }
+    if primary_run_id not in runs:
+        violations.append(f"primary_run:{primary_run_id}:missing")
+
+    confirmed_h3a_runs = 0
+    confirmed_h3b_cells = 0
+    n_nonzero_esl_abstain = 0
+    n_nonzero_esl_unbounded = 0
+
+    h3a_n_strata_list: List[int] = []
+    h3a_human_unb_strata_list: List[int] = []
+    h3a_ai_unb_strata_list: List[int] = []
+    h3a_either_unb_strata_list: List[int] = []
+    h3a_esl_unb_vals: List[float] = []
+    h3a_esl_abst_vals: List[float] = []
+    h3a_worst_fpr_vals: List[float] = []
+
+    h3b_stream_acc: Dict[str, Dict[str, List[Any]]] = {
+        sk: {"n_strata": [], "unb_strata": [], "unb_frac": [], "abstain_rate": []}
+        for sk in H3B_STREAMS
+    }
+    per_run_h3a: Dict[str, Any] = {}
+    primary_h3a_comparison: Dict[str, Any] = {}
+    primary_h3a_length_strata: Optional[Dict[str, int]] = None
+
+    for rid, rdata in sorted(runs.items()):
+        if not isinstance(rdata, dict):
+            violations.append(f"{rid}:run_entry_not_dict")
+            continue
+        h3 = rdata.get("h3_conformal") or {}
+        h3a_vars = (h3.get("h3a_esl_fairness") or {}).get("variants")
+        if not isinstance(h3a_vars, dict) or "length_mcp_2505_05084" not in h3a_vars:
+            violations.append(f"{rid}.h3a.length_mcp_2505_05084:missing")
+            continue
+
+        lm = h3a_vars["length_mcp_2505_05084"]
+        st = lm.get("summary") if isinstance(lm, dict) else None
+        if not isinstance(st, dict):
+            violations.append(f"{rid}.h3a.length_mcp.summary:missing")
+            continue
+
+        variant_ok = (
+            st.get("variant") == "length_binned_mcp"
+            and st.get("use_length_mcp") is True
+            and st.get("use_style_mondrian") is False
+            and st.get("use_density_weights") is False
+        )
+        if not variant_ok:
+            violations.append(f"{rid}.h3a.length_mcp.summary:unexpected_variant_flags")
+        alpha_val = _extract_finite_float(
+            st, "alpha", path=f"{rid}.h3a.length_mcp.summary.alpha", violations=violations, lo=0.0, hi=1.0
+        )
+        cc_ha_val = _extract_finite_float(
+            st,
+            "class_conditional_human_alpha",
+            path=f"{rid}.h3a.length_mcp.summary.class_conditional_human_alpha",
+            violations=violations,
+            lo=0.0,
+            hi=1.0,
+        )
+        if alpha_val is not None and not (0.0 < alpha_val < 1.0):
+            violations.append(f"{rid}.h3a.length_mcp.summary.alpha:out_of_open_unit")
+        if cc_ha_val is not None and not (0.0 < cc_ha_val < 1.0):
+            violations.append(f"{rid}.h3a.length_mcp.summary.class_conditional_human_alpha:out_of_open_unit")
+
+        strata_th = st.get("strata_thresholds")
+        n_strata = st.get("n_strata")
+        if (
+            not isinstance(strata_th, dict)
+            or not isinstance(n_strata, int)
+            or isinstance(n_strata, bool)
+            or n_strata != len(strata_th)
+            or n_strata <= 0
+        ):
+            violations.append(f"{rid}.h3a.length_mcp.strata_thresholds:invalid_or_count_mismatch")
+            n_hum_unb = 0
+            n_ai_unb = 0
+            n_either_unb = 0
+        else:
+            n_hum_unb = 0
+            n_ai_unb = 0
+            n_either_unb = 0
+            for sid, srec in sorted(strata_th.items()):
+                if not isinstance(srec, dict):
+                    violations.append(f"{rid}.h3a.length_mcp.strata.{sid}:malformed")
+                    continue
+                _, h_unb = _extract_tau_field(
+                    srec.get("human"),
+                    path=f"{rid}.h3a.length_mcp.strata.{sid}.human",
+                    violations=violations,
+                )
+                _, a_unb = _extract_tau_field(
+                    srec.get("ai"),
+                    path=f"{rid}.h3a.length_mcp.strata.{sid}.ai",
+                    violations=violations,
+                )
+                if h_unb:
+                    n_hum_unb += 1
+                if a_unb:
+                    n_ai_unb += 1
+                if h_unb or a_unb:
+                    n_either_unb += 1
+            h3a_n_strata_list.append(n_strata)
+            h3a_human_unb_strata_list.append(n_hum_unb)
+            h3a_ai_unb_strata_list.append(n_ai_unb)
+            h3a_either_unb_strata_list.append(n_either_unb)
+
+        lm_fpr = _extract_finite_float(
+            lm, "worst_esl_fpr", path=f"{rid}.h3a.length_mcp.worst_esl_fpr", violations=violations, lo=0.0, hi=1.0
+        )
+        lm_abst = _extract_finite_float(
+            lm, "esl_abstain_rate", path=f"{rid}.h3a.length_mcp.esl_abstain_rate", violations=violations, lo=0.0, hi=1.0
+        )
+        lm_unb = _extract_finite_float(
+            lm, "esl_unbounded_frac", path=f"{rid}.h3a.length_mcp.esl_unbounded_frac", violations=violations, lo=0.0, hi=1.0
+        )
+        lm_guard_unb = _extract_finite_float(
+            lm.get("p0_1_guard"),
+            "esl_unbounded_frac",
+            path=f"{rid}.h3a.length_mcp.p0_1_guard.esl_unbounded_frac",
+            violations=violations,
+            lo=0.0,
+            hi=1.0,
+        )
+        if lm_unb is not None and lm_guard_unb is not None and abs(lm_unb - lm_guard_unb) > tol:
+            violations.append(
+                f"{rid}.h3a.length_mcp:esl_unbounded_frac_guard_mismatch:{lm_unb}!={lm_guard_unb}"
+            )
+        lm_neg_fpr = _extract_finite_float(
+            lm, "neg_ctrl_fpr", path=f"{rid}.h3a.length_mcp.neg_ctrl_fpr", violations=violations, lo=0.0, hi=1.0
+        )
+        lm_neg_abst = _extract_finite_float(
+            lm,
+            "neg_ctrl_abstain_rate",
+            path=f"{rid}.h3a.length_mcp.neg_ctrl_abstain_rate",
+            violations=violations,
+            lo=0.0,
+            hi=1.0,
+        )
+        lm_ai_tpr = _extract_finite_float(
+            lm, "clean_ai_tpr", path=f"{rid}.h3a.length_mcp.clean_ai_tpr", violations=violations, lo=0.0, hi=1.0
+        )
+        lm_ai_abst = _extract_finite_float(
+            lm,
+            "clean_ai_abstain_rate",
+            path=f"{rid}.h3a.length_mcp.clean_ai_abstain_rate",
+            violations=violations,
+            lo=0.0,
+            hi=1.0,
+        )
+
+        if variant_ok and cc_ha_val is not None:
+            confirmed_h3a_runs += 1
+        if lm_abst is not None:
+            h3a_esl_abst_vals.append(lm_abst)
+            if lm_abst > tol:
+                n_nonzero_esl_abstain += 1
+        if lm_unb is not None:
+            h3a_esl_unb_vals.append(lm_unb)
+            if lm_unb > tol:
+                n_nonzero_esl_unbounded += 1
+        if lm_fpr is not None:
+            h3a_worst_fpr_vals.append(lm_fpr)
+
+        # Side-by-side observed H3a metrics for SS-MCP and SS-WCP (and all 5 variants on primary run)
+        run_h3a_entry: Dict[str, Any] = {
+            "length_mcp_2505_05084": {
+                "worst_esl_group": lm.get("worst_esl_group"),
+                "worst_esl_fpr": lm_fpr,
+                "esl_abstain_rate": lm_abst,
+                "esl_unbounded_frac": lm_unb,
+                "neg_ctrl_fpr": lm_neg_fpr,
+                "neg_ctrl_abstain_rate": lm_neg_abst,
+                "clean_ai_tpr": lm_ai_tpr,
+                "clean_ai_abstain_rate": lm_ai_abst,
+            }
+        }
+        for peer in ("ss_mcp_h3a", "ss_wcp_full"):
+            pv = h3a_vars.get(peer)
+            run_h3a_entry[peer] = {
+                "worst_esl_group": pv.get("worst_esl_group") if isinstance(pv, dict) else None,
+                "worst_esl_fpr": _extract_finite_float(
+                    pv, "worst_esl_fpr", path=f"{rid}.h3a.{peer}.worst_esl_fpr", violations=violations, lo=0.0, hi=1.0
+                ),
+                "esl_abstain_rate": _extract_finite_float(
+                    pv, "esl_abstain_rate", path=f"{rid}.h3a.{peer}.esl_abstain_rate", violations=violations, lo=0.0, hi=1.0
+                ),
+                "esl_unbounded_frac": _extract_finite_float(
+                    pv, "esl_unbounded_frac", path=f"{rid}.h3a.{peer}.esl_unbounded_frac", violations=violations, lo=0.0, hi=1.0
+                ),
+            }
+        per_run_h3a[rid] = run_h3a_entry
+
+        if rid == primary_run_id:
+            if isinstance(n_strata, int) and not isinstance(n_strata, bool):
+                primary_h3a_length_strata = {
+                    "n_strata": n_strata,
+                    "n_human_unbounded_strata": n_hum_unb,
+                    "n_ai_unbounded_strata": n_ai_unb,
+                    "n_either_unbounded_strata": n_either_unb,
+                }
+            for vn in ALL_H3B_VARIANTS:
+                vd = h3a_vars.get(vn)
+                vst = vd.get("summary") if isinstance(vd, dict) else None
+                primary_h3a_comparison[vn] = {
+                    "sswcp_variant": vst.get("variant") if isinstance(vst, dict) else None,
+                    "n_strata": vst.get("n_strata") if isinstance(vst, dict) else None,
+                    "worst_esl_group": vd.get("worst_esl_group") if isinstance(vd, dict) else None,
+                    "worst_esl_fpr": _extract_finite_float(
+                        vd, "worst_esl_fpr", path=f"{rid}.h3a.{vn}.worst_esl_fpr", violations=violations, lo=0.0, hi=1.0
+                    ),
+                    "esl_abstain_rate": _extract_finite_float(
+                        vd, "esl_abstain_rate", path=f"{rid}.h3a.{vn}.esl_abstain_rate", violations=violations, lo=0.0, hi=1.0
+                    ),
+                    "esl_unbounded_frac": _extract_finite_float(
+                        vd, "esl_unbounded_frac", path=f"{rid}.h3a.{vn}.esl_unbounded_frac", violations=violations, lo=0.0, hi=1.0
+                    ),
+                    "neg_ctrl_fpr": _extract_finite_float(
+                        vd, "neg_ctrl_fpr", path=f"{rid}.h3a.{vn}.neg_ctrl_fpr", violations=violations, lo=0.0, hi=1.0
+                    ),
+                    "neg_ctrl_abstain_rate": _extract_finite_float(
+                        vd, "neg_ctrl_abstain_rate", path=f"{rid}.h3a.{vn}.neg_ctrl_abstain_rate", violations=violations, lo=0.0, hi=1.0
+                    ),
+                    "clean_ai_tpr": _extract_finite_float(
+                        vd, "clean_ai_tpr", path=f"{rid}.h3a.{vn}.clean_ai_tpr", violations=violations, lo=0.0, hi=1.0
+                    ),
+                    "clean_ai_abstain_rate": _extract_finite_float(
+                        vd, "clean_ai_abstain_rate", path=f"{rid}.h3a.{vn}.clean_ai_abstain_rate", violations=violations, lo=0.0, hi=1.0
+                    ),
+                }
+
+        # Also verify H3b length_mcp_2505_05084 uses SSWCP length_binned_mcp (symmetric mode)
+        h3b = h3.get("h3b_shift_coverage") or {}
+        for sk in H3B_STREAMS:
+            sc = h3b.get(sk)
+            lmb = (sc.get("variants") or {}).get("length_mcp_2505_05084") if isinstance(sc, dict) else None
+            stb = lmb.get("structure") if isinstance(lmb, dict) else None
+            if not isinstance(lmb, dict) or not isinstance(stb, dict):
+                violations.append(f"{rid}.h3b.{sk}.length_mcp_2505_05084:missing")
+                continue
+            b_ok = (
+                stb.get("variant") == "length_binned_mcp"
+                and stb.get("use_length_mcp") is True
+                and stb.get("use_style_mondrian") is False
+                and stb.get("use_density_weights") is False
+                and stb.get("class_conditional_human_alpha") is None
+            )
+            if not b_ok:
+                violations.append(f"{rid}.h3b.{sk}.length_mcp.structure:unexpected_variant_flags")
+            else:
+                confirmed_h3b_cells += 1
+            b_unb = _extract_finite_float(
+                lmb, "unbounded_frac", path=f"{rid}.h3b.{sk}.length_mcp.unbounded_frac", violations=violations, lo=0.0, hi=1.0
+            )
+            b_abst = _extract_finite_float(
+                lmb, "abstain_rate", path=f"{rid}.h3b.{sk}.length_mcp.abstain_rate", violations=violations, lo=0.0, hi=1.0
+            )
+            b_sth = stb.get("strata_thresholds")
+            b_n_strata = stb.get("n_strata")
+            if (
+                isinstance(b_sth, dict)
+                and isinstance(b_n_strata, int)
+                and not isinstance(b_n_strata, bool)
+                and b_n_strata == len(b_sth)
+            ):
+                b_unb_strata = 0
+                for sid, srec in sorted(b_sth.items()):
+                    _, s_unb = _extract_tau_field(
+                        srec,
+                        path=f"{rid}.h3b.{sk}.length_mcp.strata.{sid}",
+                        violations=violations,
+                    )
+                    if s_unb:
+                        b_unb_strata += 1
+                h3b_stream_acc[sk]["n_strata"].append(b_n_strata)
+                h3b_stream_acc[sk]["unb_strata"].append(b_unb_strata)
+            else:
+                violations.append(f"{rid}.h3b.{sk}.length_mcp.strata_thresholds:invalid_or_count_mismatch")
+            if b_unb is not None:
+                h3b_stream_acc[sk]["unb_frac"].append(b_unb)
+            if b_abst is not None:
+                h3b_stream_acc[sk]["abstain_rate"].append(b_abst)
+
+    h3b_summary_by_stream: Dict[str, Any] = {}
+    for sk in H3B_STREAMS:
+        acc = h3b_stream_acc[sk]
+        h3b_summary_by_stream[sk] = {
+            "n_strata_unique": sorted(set(acc["n_strata"])),
+            "unbounded_strata_unique": sorted(set(acc["unb_strata"])),
+            "unbounded_frac_min": min(acc["unb_frac"]) if acc["unb_frac"] else None,
+            "unbounded_frac_max": max(acc["unb_frac"]) if acc["unb_frac"] else None,
+            "abstain_rate_min": min(acc["abstain_rate"]) if acc["abstain_rate"] else None,
+            "abstain_rate_max": max(acc["abstain_rate"]) if acc["abstain_rate"] else None,
+        }
+
+    confirmed_not_standalone = bool(
+        len(runs) > 0
+        and confirmed_h3a_runs == len(runs)
+        and confirmed_h3b_cells == len(runs) * len(H3B_STREAMS)
+        and n_nonzero_esl_abstain == len(runs)
+        and not violations
+    )
+
+    return {
+        "primary_run_id": primary_run_id,
+        "n_runs": len(runs),
+        "confirmed_sswcp_length_binned_h3a_runs": confirmed_h3a_runs,
+        "confirmed_sswcp_length_binned_h3b_cells": confirmed_h3b_cells,
+        "n_runs_with_nonzero_esl_abstain": n_nonzero_esl_abstain,
+        "n_runs_with_nonzero_esl_unbounded": n_nonzero_esl_unbounded,
+        "confirmed_not_standalone_forced_binary": confirmed_not_standalone,
+        "source_trace": {
+            "w7_instantiation": "SSWCP(use_length_mcp=True, use_style_mondrian=False, use_density_weights=False) via CONFORMAL_ABLATIONS (w7_run_analysis.py:90-93, 572-595, 1177-1217, 1430-1460)",
+            "standalone_class_unused_by_w7": "LengthBinnedMCP(human_only=True) in src/parsec/shift_conformal.py:572-681 outputs forced binary predictions with abstain=0 and is never imported or called by w7_run_analysis.py",
+        },
+        "h3a_length_mcp_summary": {
+            "n_strata_unique": sorted(set(h3a_n_strata_list)),
+            "human_unbounded_strata_unique": sorted(set(h3a_human_unb_strata_list)),
+            "ai_unbounded_strata_unique": sorted(set(h3a_ai_unb_strata_list)),
+            "either_unbounded_strata_unique": sorted(set(h3a_either_unb_strata_list)),
+            "esl_unbounded_frac_min": min(h3a_esl_unb_vals) if h3a_esl_unb_vals else None,
+            "esl_unbounded_frac_max": max(h3a_esl_unb_vals) if h3a_esl_unb_vals else None,
+            "esl_abstain_rate_min": min(h3a_esl_abst_vals) if h3a_esl_abst_vals else None,
+            "esl_abstain_rate_max": max(h3a_esl_abst_vals) if h3a_esl_abst_vals else None,
+            "worst_esl_fpr_min": min(h3a_worst_fpr_vals) if h3a_worst_fpr_vals else None,
+            "worst_esl_fpr_max": max(h3a_worst_fpr_vals) if h3a_worst_fpr_vals else None,
+        },
+        "h3b_length_mcp_summary_by_stream": h3b_summary_by_stream,
+        "primary_h3a_length_mcp_strata": primary_h3a_length_strata,
+        "primary_h3a_comparison": primary_h3a_comparison,
+        "per_run_h3a": per_run_h3a,
+        "causal_attribution_note": (
+            "Observed esl_unbounded_frac, esl_abstain_rate, and worst_esl_fpr are reported jointly "
+            "without causal attribution; offline archive metadata cannot decompose how much of any "
+            "FPR difference arises from unbounded-stratum abstention versus finite-bin calibration."
+        ),
+        "violations": violations,
+        "checks_ok": bool(len(runs) > 0 and len(violations) == 0),
+    }
+
+
+def audit_barber_tv_diagnostic(
+    summary: Dict[str, Any],
+    *,
+    primary_run_id: str = PRIMARY_RUN_DEFAULT,
+    tol: float = 1e-12,
+) -> Dict[str, Any]:
+    """Document what ``barber_tv_bound`` computes and count H3b shortfall > ``tv_bound`` cells.
+
+    Separates all H3b cells (285), density-weighted cells (114), and unweighted cells (171, where
+    ``w_conf = 1`` makes ``barber_tv_bound(w_conf) == 0.0`` identically) without false theory claims.
+    """
+    violations: List[str] = []
+    runs = summary.get("runs")
+    if not isinstance(runs, dict) or not runs:
+        violations.append("runs:missing_or_empty")
+        return {
+            "primary_run_id": primary_run_id,
+            "total_cells": 0,
+            "violations": violations,
+            "checks_ok": False,
+        }
+    if primary_run_id not in runs:
+        violations.append(f"primary_run:{primary_run_id}:missing")
+
+    total_cells = 0
+    valid_cells = 0
+    weighted_cells = 0
+    unweighted_cells = 0
+    exceed_all = 0
+    exceed_weighted = 0
+    exceed_unweighted = 0
+    pos_sf_all = 0
+    pos_sf_weighted = 0
+    pos_sf_unweighted = 0
+
+    by_variant_acc: Dict[str, Dict[str, Any]] = {
+        vn: {
+            "total_cells": 0,
+            "use_density_weights_values": set(),
+            "exceed_cells": 0,
+            "positive_shortfall_cells": 0,
+            "tv_vals": [],
+            "sf_vals": [],
+            "margin_vals": [],
+        }
+        for vn in ALL_H3B_VARIANTS
+    }
+    by_stream_acc: Dict[str, Dict[str, Any]] = {
+        sk: {
+            "total_cells": 0,
+            "weighted_cells": 0,
+            "unweighted_cells": 0,
+            "exceed_all_cells": 0,
+            "exceed_weighted_cells": 0,
+            "exceed_unweighted_cells": 0,
+            "weighted_margins": [],
+        }
+        for sk in H3B_STREAMS
+    }
+    weighted_closest: Optional[Dict[str, Any]] = None
+    primary_detail: Dict[str, Dict[str, Any]] = {}
+
+    for rid, rdata in sorted(runs.items()):
+        if not isinstance(rdata, dict):
+            violations.append(f"{rid}:run_entry_not_dict")
+            continue
+        h3b = (rdata.get("h3_conformal") or {}).get("h3b_shift_coverage")
+        if not isinstance(h3b, dict):
+            violations.append(f"{rid}.h3b_shift_coverage:missing")
+            continue
+        for sk in H3B_STREAMS:
+            sc = h3b.get(sk)
+            variants = sc.get("variants") if isinstance(sc, dict) else None
+            if not isinstance(variants, dict):
+                violations.append(f"{rid}.h3b.{sk}.variants:missing")
+                continue
+            for vn in ALL_H3B_VARIANTS:
+                total_cells += 1
+                vd = variants.get(vn)
+                st = vd.get("structure") if isinstance(vd, dict) else None
+                if not isinstance(vd, dict) or not isinstance(st, dict):
+                    violations.append(f"{rid}.h3b.{sk}.{vn}:missing_variant_or_structure")
+                    continue
+
+                cov = _extract_finite_float(
+                    vd, "coverage", path=f"{rid}.h3b.{sk}.{vn}.coverage", violations=violations, lo=0.0, hi=1.0
+                )
+                tv = _extract_finite_float(
+                    vd, "tv_bound", path=f"{rid}.h3b.{sk}.{vn}.tv_bound", violations=violations, lo=0.0, hi=1.0
+                )
+                st_tv = _extract_finite_float(
+                    st, "tv_bound", path=f"{rid}.h3b.{sk}.{vn}.structure.tv_bound", violations=violations, lo=0.0, hi=1.0
+                )
+                alpha = _extract_finite_float(
+                    st, "alpha", path=f"{rid}.h3b.{sk}.{vn}.structure.alpha", violations=violations, lo=0.0, hi=1.0
+                )
+                n_eff = _extract_finite_float(
+                    vd, "n_eff", path=f"{rid}.h3b.{sk}.{vn}.n_eff", violations=violations, lo=0.0
+                )
+                n_eff_ratio = _extract_finite_float(
+                    vd, "n_eff_ratio", path=f"{rid}.h3b.{sk}.{vn}.n_eff_ratio", violations=violations, lo=0.0, hi=1.0
+                )
+                use_dw = st.get("use_density_weights")
+                if not isinstance(use_dw, bool):
+                    violations.append(f"{rid}.h3b.{sk}.{vn}.structure.use_density_weights:non_bool")
+                    continue
+                if alpha is not None and not (0.0 < alpha < 1.0):
+                    violations.append(f"{rid}.h3b.{sk}.{vn}.structure.alpha:out_of_open_unit")
+                    continue
+                if n_eff is not None and n_eff <= 0.0:
+                    violations.append(f"{rid}.h3b.{sk}.{vn}.n_eff:non_positive")
+                if n_eff_ratio is not None and n_eff_ratio <= 0.0:
+                    violations.append(f"{rid}.h3b.{sk}.{vn}.n_eff_ratio:non_positive")
+
+                if tv is not None and st_tv is not None and abs(tv - st_tv) > tol:
+                    violations.append(f"{rid}.h3b.{sk}.{vn}:tv_bound_structure_mismatch:{tv}!={st_tv}")
+
+                if any(x is None for x in (cov, tv, st_tv, alpha, n_eff, n_eff_ratio)):
+                    continue
+
+                if not use_dw:
+                    if abs(tv) > tol:
+                        violations.append(f"{rid}.h3b.{sk}.{vn}:unweighted_nonzero_tv_bound:{tv}")
+                    if abs(n_eff_ratio - 1.0) > tol:
+                        violations.append(f"{rid}.h3b.{sk}.{vn}:unweighted_n_eff_ratio_not_one:{n_eff_ratio}")
+
+                valid_cells += 1
+                target_cov = 1.0 - alpha
+                shortfall = target_cov - cov
+                margin = shortfall - tv
+                exceeds = shortfall > tv + tol
+                pos_sf = shortfall > tol
+
+                if use_dw:
+                    weighted_cells += 1
+                    if exceeds:
+                        exceed_weighted += 1
+                    if pos_sf:
+                        pos_sf_weighted += 1
+                    by_stream_acc[sk]["weighted_cells"] += 1
+                    if exceeds:
+                        by_stream_acc[sk]["exceed_weighted_cells"] += 1
+                    by_stream_acc[sk]["weighted_margins"].append(margin)
+                    cand = {
+                        "run_id": rid,
+                        "stream": sk,
+                        "variant": vn,
+                        "target_coverage": target_cov,
+                        "coverage": cov,
+                        "shortfall": shortfall,
+                        "tv_bound": tv,
+                        "shortfall_minus_tv": margin,
+                        "n_eff_ratio": n_eff_ratio,
+                    }
+                    if weighted_closest is None or margin > weighted_closest["shortfall_minus_tv"]:
+                        weighted_closest = cand
+                else:
+                    unweighted_cells += 1
+                    if exceeds:
+                        exceed_unweighted += 1
+                    if pos_sf:
+                        pos_sf_unweighted += 1
+                    by_stream_acc[sk]["unweighted_cells"] += 1
+                    if exceeds:
+                        by_stream_acc[sk]["exceed_unweighted_cells"] += 1
+
+                if exceeds:
+                    exceed_all += 1
+                    by_stream_acc[sk]["exceed_all_cells"] += 1
+                if pos_sf:
+                    pos_sf_all += 1
+                by_stream_acc[sk]["total_cells"] += 1
+
+                vacc = by_variant_acc[vn]
+                vacc["total_cells"] += 1
+                vacc["use_density_weights_values"].add(use_dw)
+                if exceeds:
+                    vacc["exceed_cells"] += 1
+                if pos_sf:
+                    vacc["positive_shortfall_cells"] += 1
+                vacc["tv_vals"].append(tv)
+                vacc["sf_vals"].append(shortfall)
+                vacc["margin_vals"].append(margin)
+
+                if rid == primary_run_id:
+                    primary_detail.setdefault(sk, {})[vn] = {
+                        "use_density_weights": use_dw,
+                        "target_coverage": target_cov,
+                        "coverage": cov,
+                        "shortfall": shortfall,
+                        "tv_bound": tv,
+                        "shortfall_minus_tv": margin,
+                        "exceeds_tv": bool(exceeds),
+                        "n_eff": n_eff,
+                        "n_eff_ratio": n_eff_ratio,
+                    }
+
+    by_variant: Dict[str, Any] = {}
+    for vn in ALL_H3B_VARIANTS:
+        vacc = by_variant_acc[vn]
+        dw_vals = sorted(vacc["use_density_weights_values"])
+        by_variant[vn] = {
+            "total_cells": vacc["total_cells"],
+            "use_density_weights": dw_vals[0] if len(dw_vals) == 1 else dw_vals,
+            "exceed_cells": vacc["exceed_cells"],
+            "positive_shortfall_cells": vacc["positive_shortfall_cells"],
+            "tv_bound_min": min(vacc["tv_vals"]) if vacc["tv_vals"] else None,
+            "tv_bound_max": max(vacc["tv_vals"]) if vacc["tv_vals"] else None,
+            "shortfall_min": min(vacc["sf_vals"]) if vacc["sf_vals"] else None,
+            "shortfall_max": max(vacc["sf_vals"]) if vacc["sf_vals"] else None,
+            "max_shortfall_minus_tv": max(vacc["margin_vals"]) if vacc["margin_vals"] else None,
+        }
+
+    by_stream: Dict[str, Any] = {}
+    for sk in H3B_STREAMS:
+        sacc = by_stream_acc[sk]
+        by_stream[sk] = {
+            "total_cells": sacc["total_cells"],
+            "weighted_cells": sacc["weighted_cells"],
+            "unweighted_cells": sacc["unweighted_cells"],
+            "exceed_all_cells": sacc["exceed_all_cells"],
+            "exceed_weighted_cells": sacc["exceed_weighted_cells"],
+            "exceed_unweighted_cells": sacc["exceed_unweighted_cells"],
+            "weighted_max_shortfall_minus_tv": (
+                max(sacc["weighted_margins"]) if sacc["weighted_margins"] else None
+            ),
+        }
+
+    return {
+        "primary_run_id": primary_run_id,
+        "formula_summary": {
+            "code_expression": "0.5 * mean(|(w / sum(w)) * n - 1|)",
+            "equivalent_expression": "0.5 * sum(|w_i / sum(w) - 1/n|) = TV(P_hat_w, Unif({1, ..., n}))",
+            "weights_evaluated_on": (
+                "calib_conf (w_conf = ones(n) for unweighted variants; clipped [1/w_max, w_max] "
+                "density-ratio predictions for weighted variants; shift_conformal.py:125-136, 959, 968)"
+            ),
+            "is_formal_barber_exchangeability_bound": False,
+            "note": (
+                "Empirical calibration-weight dispersion diagnostic only; equals 0.0 identically "
+                "for unweighted variants regardless of actual distribution shift, and does not "
+                "provide a formal finite-sample lower bound on target coverage."
+            ),
+        },
+        "total_cells": total_cells,
+        "valid_cells": valid_cells,
+        "weighted_cells": weighted_cells,
+        "unweighted_cells": unweighted_cells,
+        "exceed_all_cells": exceed_all,
+        "exceed_all_rate": (exceed_all / total_cells) if total_cells > 0 else None,
+        "exceed_weighted_cells": exceed_weighted,
+        "exceed_weighted_rate": (exceed_weighted / weighted_cells) if weighted_cells > 0 else None,
+        "exceed_unweighted_cells": exceed_unweighted,
+        "exceed_unweighted_rate": (exceed_unweighted / unweighted_cells) if unweighted_cells > 0 else None,
+        "positive_shortfall_all_cells": pos_sf_all,
+        "positive_shortfall_weighted_cells": pos_sf_weighted,
+        "positive_shortfall_unweighted_cells": pos_sf_unweighted,
+        "by_variant": by_variant,
+        "by_stream": by_stream,
+        "weighted_closest_to_tv": weighted_closest,
+        "primary_detail": primary_detail,
+        "violations": violations,
+        "checks_ok": bool(total_cells > 0 and valid_cells == total_cells and len(violations) == 0),
     }
 
 
@@ -724,6 +1839,9 @@ def run_archive_audit(
         summary_path=sum_p,
         primary_run_id=primary_run_id,
     )
+    tau_mismatch = audit_p_for_h3_threshold_mismatch(summary, primary_run_id=primary_run_id)
+    length_mcp = audit_length_mcp_variant(summary, primary_run_id=primary_run_id)
+    barber_tv = audit_barber_tv_diagnostic(summary, primary_run_id=primary_run_id)
 
     # A partial inspection without a verifiable inventory is not a clean archive.
     all_ok = (
@@ -732,7 +1850,17 @@ def run_archive_audit(
         and npz_meta["n_npz_total"] > 0
         and all(
             sec["checks_ok"]
-            for sec in (aurc, set_decomp, h4_dir, k1_fb, npz_meta, boundaries)
+            for sec in (
+                aurc,
+                set_decomp,
+                h4_dir,
+                k1_fb,
+                npz_meta,
+                boundaries,
+                tau_mismatch,
+                length_mcp,
+                barber_tv,
+            )
         )
     )
     return {
@@ -746,7 +1874,16 @@ def run_archive_audit(
         "k1_fallback": k1_fb,
         "npz_metadata_only": npz_meta,
         "archived_vs_rerun_and_comparators": boundaries,
+        "p_for_h3_threshold_mismatch": tau_mismatch,
+        "length_mcp_variant": length_mcp,
+        "barber_tv_diagnostic": barber_tv,
     }
+
+
+def _fmt_num(val: Any, spec: str = ".6f") -> str:
+    if _is_finite_number(val):
+        return format(float(val), spec)
+    return "N/A"
 
 
 def format_text_report(report: Dict[str, Any]) -> str:
@@ -757,6 +1894,12 @@ def format_text_report(report: Dict[str, Any]) -> str:
     k1 = report["k1_fallback"]
     nm = report["npz_metadata_only"]
     bd = report["archived_vs_rerun_and_comparators"]
+    tm = report["p_for_h3_threshold_mismatch"]
+    lm = report["length_mcp_variant"]
+    tv = report["barber_tv_diagnostic"]
+    tm_pr = tm.get("primary_run") or {}
+    tm_max = tm.get("max_abs_tau_diff") or {}
+    lm_pr = (lm.get("primary_h3a_comparison") or {}).get("length_mcp_2505_05084") or {}
 
     lines = [
         f"PARSEC Phase 2 Archive Audit ({report['contract']})",
@@ -765,20 +1908,20 @@ def format_text_report(report: Dict[str, Any]) -> str:
         f"  summary_sha256: {bd['summary_sha256_actual']} (manifest_match={bd['summary_sha256_matches_manifest']})",
         "",
         "[1] AURC Attribution (100% shift, primary run)",
-        f"  mahalanobis_aurc : {aurc_100['mahalanobis_ood_aurc']:.6f}",
-        f"  ss_wcp_full_aurc : {aurc_100['variants']['ss_wcp_full']['aurc']:.6f}",
-        f"  global_split_aurc: {aurc_100['variants']['global_split']['aurc']:.6f}",
-        f"  4-variant tie    : {aurc_100['four_variant_tie']} (max_spread={aurc_100['four_variant_max_spread']:.2e})",
-        f"  rel vs mahal     : {aurc_100['variants']['ss_wcp_full']['rel_gain_vs_mahalanobis']:+.6f}",
-        f"  inc vs global    : {aurc_100['ss_wcp_incremental_gain_vs_global_rel']:+.6f}",
+        f"  mahalanobis_aurc : {_fmt_num(aurc_100['mahalanobis_ood_aurc'])}",
+        f"  ss_wcp_full_aurc : {_fmt_num(aurc_100['variants']['ss_wcp_full']['aurc'])}",
+        f"  global_split_aurc: {_fmt_num(aurc_100['variants']['global_split']['aurc'])}",
+        f"  4-variant tie    : {aurc_100['four_variant_tie']} (max_spread={_fmt_num(aurc_100['four_variant_max_spread'], '.2e')})",
+        f"  rel vs mahal     : {_fmt_num(aurc_100['variants']['ss_wcp_full']['rel_gain_vs_mahalanobis'], '+.6f')}",
+        f"  inc vs global    : {_fmt_num(aurc_100['ss_wcp_incremental_gain_vs_global_rel'], '+.6f')}",
         "",
         "[2] Binary Conformal Set Decomposition",
         f"  cells valid      : {sd['valid_cells']}/{sd['total_cells']} (invalid={len(sd['invalid_cells'])})",
         f"  primary 4-var p2 : all_empty_abstention={sd['primary_four_variants_all_empty_abstention']}",
         "",
         "[3] H4 Direction & P2-F6",
-        f"  para_ece base/vel: {h4['para_ece_base']:.6f} -> {h4['para_ece_vel']:.6f} (diff={h4['diff_vel_minus_base']:+.6f}, 95% CI={h4['ci_95_vel_minus_base']})",
-        f"  p_greater/p_less : {h4['p_greater_vel_worse']:.6f} / {h4['p_less_vel_better']:.6f} (p_two_sided={h4['p_two_sided']:.6f})",
+        f"  para_ece base/vel: {_fmt_num(h4['para_ece_base'])} -> {_fmt_num(h4['para_ece_vel'])} (diff={_fmt_num(h4['diff_vel_minus_base'], '+.6f')}, 95% CI={h4['ci_95_vel_minus_base']})",
+        f"  p_greater/p_less : {_fmt_num(h4['p_greater_vel_worse'])} / {_fmt_num(h4['p_less_vel_better'])} (p_two_sided={_fmt_num(h4['p_two_sided'])})",
         f"  gate / holm      : status={h4['gate_status']} reason={h4['gate_reason']} holm_reject={h4['holm_gate_family_reject']}",
         "",
         "[4] K=1 Fallback",
@@ -795,6 +1938,20 @@ def format_text_report(report: Dict[str, Any]) -> str:
         f"  P2-F4 p_comp     : {bd['p2_f4_paired_comparator']['archived_p_comparator']} (has_length_paired={bd['p2_f4_paired_comparator']['archived_has_paired_diff_vs_length_mcp']})",
         f"  P2-F7 storage    : commit={bd['p2_f7_storage_snapshot']['archived_storage_snapshot_commit']} bytes={bd['p2_f7_storage_snapshot']['archived_tracked_results_phase2_bytes']} limit={bd['p2_f7_storage_snapshot']['archived_storage_limit_bytes']}",
         f"  P2-F7 pytest     : verified={bd['p2_f7_pytest_receipt']['archived_pytest_verified']} rc={bd['p2_f7_pytest_receipt']['archived_pytest_returncode']}",
+        "",
+        "[7] p_for_h3 Threshold Mismatch (Global T-scaling tau_cal vs D-QATS tau_dq)",
+        f"  runs mismatched  : {tm['n_tau_mismatch_runs']}/{tm['n_runs']} (tau_dq>tau_ts={tm['n_tau_dqats_gt_tscale']}, tau_dq<tau_ts={tm['n_tau_dqats_lt_tscale']})",
+        f"  primary tau diff : ts={_fmt_num(tm_pr.get('tau_tscale_1pct'))} dq={_fmt_num(tm_pr.get('tau_dqats_1pct'))} diff={_fmt_num(tm_pr.get('tau_diff_dqats_minus_tscale'), '+.6f')}",
+        f"  max |tau diff|   : {tm_max.get('run_id')} diff={_fmt_num(tm_max.get('tau_diff_dqats_minus_tscale'), '+.6f')}",
+        f"  dp_dq vs h3b_gs  : lower={tm['n_dp_dqats_aurc_lt_h3b_global']}, higher={tm['n_dp_dqats_aurc_gt_h3b_global']} (direction_assumed=False)",
+        "",
+        "[8] length_mcp_2505_05084 Variant Implementation (SSWCP vs Standalone LengthBinnedMCP)",
+        f"  confirmed SSWCP  : h3a={lm['confirmed_sswcp_length_binned_h3a_runs']}/{lm['n_runs']} h3b={lm['confirmed_sswcp_length_binned_h3b_cells']}/{lm['n_runs'] * len(H3B_STREAMS)} not_forced_binary={lm['confirmed_not_standalone_forced_binary']}",
+        f"  primary H3a obs  : worst_esl_fpr={_fmt_num(lm_pr.get('worst_esl_fpr'))} abstain={_fmt_num(lm_pr.get('esl_abstain_rate'))} unbounded={_fmt_num(lm_pr.get('esl_unbounded_frac'))} strata={lm.get('primary_h3a_length_mcp_strata')}",
+        "",
+        "[9] barber_tv_bound Empirical Weight Diagnostic (H3b Shortfall vs tv_bound)",
+        f"  all cells exceed : {tv['exceed_all_cells']}/{tv['total_cells']} (weighted={tv['exceed_weighted_cells']}/{tv['weighted_cells']}, unweighted={tv['exceed_unweighted_cells']}/{tv['unweighted_cells']})",
+        f"  shortfall > 0    : all={tv['positive_shortfall_all_cells']}/{tv['total_cells']} (weighted={tv['positive_shortfall_weighted_cells']}/{tv['weighted_cells']}, unweighted={tv['positive_shortfall_unweighted_cells']}/{tv['unweighted_cells']})",
     ]
     return "\n".join(lines)
 
