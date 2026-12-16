@@ -1153,8 +1153,13 @@ def verify_phase2_doc_numbers(
                 _check_num_match(errors, f"{doc_path.name}:{rno} {rid}.{vname}.clean_ai_tpr", cells[col["Clean AI TPR"]], v.get("clean_ai_tpr"), tol)
 
         # 2g. H3b Mixed-Stream Defenses Table
-        elif "Run ID" in hdrs and "Stream" in hdrs and "Variant" in hdrs and "Mahal AURC" in hdrs:
+        elif "Run ID" in hdrs and "Stream" in hdrs and "Variant" in hdrs:
             col = {h: idx for idx, h in enumerate(hdrs)}
+            missing = {"Coverage", "Abstain", "Set Size", "n_eff/n", "Weight TV Diag",
+                       "Unbounded", "AURC", "Mahal AURC", "Rel AURC Gain"} - col.keys()
+            if missing:
+                errors.append(f"{doc_path.name}: missing H3b columns {sorted(missing)}")
+                continue
             for rno, cells in rows:
                 rid = cells[col["Run ID"]].strip("` ")
                 skey = cells[col["Stream"]].strip("` ")
@@ -1168,15 +1173,21 @@ def verify_phase2_doc_numbers(
                 _check_num_match(errors, f"{doc_path.name}:{rno} {rid}.{skey}.{vname}.abstain", cells[col["Abstain"]], v.get("abstain_rate"), tol)
                 _check_num_match(errors, f"{doc_path.name}:{rno} {rid}.{skey}.{vname}.set_size", cells[col["Set Size"]], v.get("mean_set_size"), tol)
                 _check_num_match(errors, f"{doc_path.name}:{rno} {rid}.{skey}.{vname}.n_eff", cells[col["n_eff/n"]], v.get("n_eff_ratio"), tol)
-                _check_num_match(errors, f"{doc_path.name}:{rno} {rid}.{skey}.{vname}.tv_bound", cells[col["TV Bound"]], v.get("tv_bound"), tol)
+                _check_num_match(errors, f"{doc_path.name}:{rno} {rid}.{skey}.{vname}.tv_bound", cells[col["Weight TV Diag"]], v.get("tv_bound"), tol)
                 _check_num_match(errors, f"{doc_path.name}:{rno} {rid}.{skey}.{vname}.unbounded", cells[col["Unbounded"]], v.get("unbounded_frac"), tol)
                 _check_num_match(errors, f"{doc_path.name}:{rno} {rid}.{skey}.{vname}.aurc", cells[col["AURC"]], v.get("aurc"), tol)
                 _check_num_match(errors, f"{doc_path.name}:{rno} {rid}.{skey}.{vname}.mahal_aurc", cells[col["Mahal AURC"]], sd.get("mahalanobis_ood_aurc"), tol)
                 _check_num_match(errors, f"{doc_path.name}:{rno} {rid}.{skey}.{vname}.rel_aurc", cells[col["Rel AURC Gain"]], v.get("rel_aurc_vs_mahalanobis"), tol)
 
         # 2h. H4 Velocity Table
-        elif "Pilot AUROC" in hdrs and "Rel k2 ECE Cut" in hdrs:
+        elif "Pilot AUROC" in hdrs or "Pilot Verdict" in hdrs:
             col = {h: idx for idx, h in enumerate(hdrs)}
+            missing = {"Pilot AUROC", "Pilot Verdict", "ESL FPR Base", "ESL FPR Vel",
+                       "Rel ESL Cut", "Para ECE Base", "Para ECE Vel",
+                       "Rel 1-Pass RAID ECE Cut", "Abs 1-Pass RAID ECE Gain"} - col.keys()
+            if missing:
+                errors.append(f"{doc_path.name}: missing H4 columns {sorted(missing)}")
+                continue
             h4 = summary.get("h4_velocity") or {}
             exp_verdict = _classify_h4_pilot_verdict(h4, gates.get("P2-F6"))
             for rno, cells in rows:
@@ -1192,8 +1203,8 @@ def verify_phase2_doc_numbers(
                 _check_num_match(errors, f"{doc_path.name}:{rno} h4.rel_esl", cells[col["Rel ESL Cut"]], h4.get("rel_esl_fpr_reduction"), tol)
                 _check_num_match(errors, f"{doc_path.name}:{rno} h4.para_ece_base", cells[col["Para ECE Base"]], h4.get("para_ece_base"), tol)
                 _check_num_match(errors, f"{doc_path.name}:{rno} h4.para_ece_vel", cells[col["Para ECE Vel"]], h4.get("para_ece_vel"), tol)
-                _check_num_match(errors, f"{doc_path.name}:{rno} h4.rel_k2", cells[col["Rel k2 ECE Cut"]], h4.get("rel_k2_ece_reduction"), tol)
-                _check_num_match(errors, f"{doc_path.name}:{rno} h4.abs_k2", cells[col["Abs k2 ECE Gain"]], h4.get("abs_k2_ece_gain"), tol)
+                _check_num_match(errors, f"{doc_path.name}:{rno} h4.rel_k2", cells[col["Rel 1-Pass RAID ECE Cut"]], h4.get("rel_k2_ece_reduction"), tol)
+                _check_num_match(errors, f"{doc_path.name}:{rno} h4.abs_k2", cells[col["Abs 1-Pass RAID ECE Gain"]], h4.get("abs_k2_ece_gain"), tol)
 
     if not found_gate_table:
         errors.append(f"{doc_path.name}: missing required Phase 2 falsification gate table (P2-F1..P2-F7)")

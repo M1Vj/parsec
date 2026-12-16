@@ -1371,7 +1371,7 @@ def render_w7_tables(
         "Abstain",
         "Set Size",
         "n_eff/n",
-        "TV Bound",
+        "Weight TV Diag",
         "Unbounded",
         "AURC",
         "Mahal AURC",

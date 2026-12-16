@@ -665,7 +665,7 @@ def build_table_defenses(summary: Dict[str, Any]) -> str:
         "Abstain",
         "Set Size",
         "n_eff/n",
-        "TV Bound",
+        "Weight TV Diag",
         "Unbounded",
         "AURC",
         "Mahal AURC",
@@ -716,8 +716,8 @@ def build_table_h4_velocity(summary: Dict[str, Any]) -> str:
         "Rel ESL Cut",
         "Para ECE Base",
         "Para ECE Vel",
-        "Rel k2 ECE Cut",
-        "Abs k2 ECE Gain",
+        "Rel 1-Pass RAID ECE Cut",
+        "Abs 1-Pass RAID ECE Gain",
     ]
     h4 = summary.get("h4_velocity") or {}
     p2_f6 = (summary.get("gates") or {}).get("P2-F6") or {}
@@ -1027,7 +1027,10 @@ def build_template_context(
     if h4_avail:
         n_cal = h4.get("n_calib_vel", "n/a")
         n_ev = h4.get("n_eval_vel", "n/a")
-        h4_note = f"Evaluated on disjoint calib_vel (n={n_cal}) -> eval_vel (n={n_ev})."
+        h4_note = (
+            f"Calibrated on source_id-disjoint calib_vel (n={n_cal}) -> eval_vel (n={n_ev}); "
+            f"Burst-1 1,000-doc pilot overlaps eval_vel."
+        )
     else:
         h4_note = str(h4.get("reason", "H4 velocity archive not present (early-killed or not executed)."))
     ctx.update({

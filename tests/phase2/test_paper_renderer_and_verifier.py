@@ -976,6 +976,34 @@ def test_verifier_catches_3seed_tampering_and_pilot_verdict_flip(tmp_path: Path)
     assert any("h4.pilot_verdict mismatch" in e for e in rep["errors"])
 
 
+def test_diagnostic_and_single_pass_columns_are_checked(tmp_path: Path):
+    ws = _setup_19_run_workspace(tmp_path, h4_killed=False)
+    assert render_mod.main([
+        "--summary", str(ws["summary"]), "--out-dir", str(ws["out_dir"]),
+        "--templates-dir", str(TEMPLATES_DIR), "--quiet",
+    ]) == 0
+    path = ws["out_dir"] / "RESULTS_P2.md"
+    text = path.read_text(encoding="utf-8")
+    assert verify_mod.verify_documents(ws["summary"], [path])["ok"]
+    for label, field, table in (
+        ("Weight TV Diag", ".tv_bound", "H3b"),
+        ("Rel 1-Pass RAID ECE Cut", "h4.rel_k2", "H4"),
+        ("Abs 1-Pass RAID ECE Gain", "h4.abs_k2", "H4"),
+    ):
+        lines = text.splitlines()
+        header = next(i for i, line in enumerate(lines) if line.startswith("|") and label in line)
+        col = [v.strip() for v in lines[header].split("|")].index(label)
+        cells = lines[header + 2].split("|")
+        cells[col] = " 9.9999 "
+        lines[header + 2] = "|".join(cells)
+        path.write_text("\n".join(lines), encoding="utf-8")
+        report = verify_mod.verify_documents(ws["summary"], [path])
+        assert not report["ok"] and any(field in e for e in report["errors"])
+        path.write_text(text.replace(label, "Stale label"), encoding="utf-8")
+        report = verify_mod.verify_documents(ws["summary"], [path])
+        assert not report["ok"] and any(f"missing {table} columns" in e for e in report["errors"])
+
+
 def test_gh_markdown_flag_mocked_pass_and_html_defect_detection(tmp_path: Path, capsys):
     ws = _setup_19_run_workspace(tmp_path, h4_killed=False)
     assert render_mod.main([
@@ -1267,3 +1295,114 @@ def test_committed_phase2_docs_match_renderer_verifier_and_manifest():
                 for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                     digest.update(chunk)
             assert digest.hexdigest() == m[section][name], name
+
+
+def test_reconciled_claims_and_generated_labels_offline_temp_render(tmp_path: Path):
+    """Offline temp-render regression guard for reconciled Phase 2 claims & generated labels."""
+    ws = _setup_workspace(tmp_path, h4_killed=False, short_fig_names=False)
+    rc1 = render_mod.main([
+        "--summary", str(ws["summary"]),
+        "--out-dir", str(ws["out_dir"]),
+        "--templates-dir", str(TEMPLATES_DIR),
+        "--quiet",
+    ])
+    assert rc1 == 0
+    results_md = ws["out_dir"] / "RESULTS_P2.md"
+    paper_md = ws["out_dir"] / "paper_v2.md"
+    snap_res, snap_pap = results_md.read_bytes(), paper_md.read_bytes()
+
+    rc2 = render_mod.main([
+        "--summary", str(ws["summary"]),
+        "--out-dir", str(ws["out_dir"]),
+        "--templates-dir", str(TEMPLATES_DIR),
+        "--quiet",
+    ])
+    assert rc2 == 0
+    assert results_md.read_bytes() == snap_res
+    assert paper_md.read_bytes() == snap_pap
+
+    res_txt = results_md.read_text(encoding="utf-8")
+    pap_txt = paper_md.read_text(encoding="utf-8")
+    readme_txt = README_PATH.read_text(encoding="utf-8")
+
+    # Structural, math, placeholder, link, and privacy checks on temp-rendered docs + README
+    for p, txt in ((results_md, res_txt), (paper_md, pap_txt), (README_PATH, readme_txt)):
+        assert verify_mod.check_placeholders(p, txt) == []
+        assert verify_mod.check_privacy_and_secrets(p, txt) == []
+        _, tbl_errs = verify_mod.parse_and_validate_gfm_tables(p, txt)
+        assert tbl_errs == []
+        assert verify_mod.check_math_blocks(p, txt) == []
+        assert verify_mod.check_links_and_figures(p, txt) == []
+    assert verify_mod.verify_readme_phase1_preservation(README_PATH, readme_txt) == []
+
+    # (1) H3b & defense_pareto threshold mismatch (p_dqats at Global T-scaling tau_cal; ranking only)
+    for txt in (res_txt, pap_txt):
+        assert "tau_cal" in txt and "tau_dq" in txt
+        assert "defense_pareto" in txt
+        assert "ranking only under that" in txt
+    assert "defense_pareto" in readme_txt and "tau_cal" in readme_txt
+
+    # (2) length_mcp_2505_05084 is an abstaining SSWCP proxy, not forced-binary LengthBinnedMCP
+    for txt in (res_txt, pap_txt, readme_txt):
+        assert "abstaining `SSWCP` proxy" in txt
+        assert "LengthBinnedMCP" in txt
+        assert "small-bin unbounded" in txt
+    assert "Implemented directly as PARSEC-v2's head-to-head H3a ablation" not in pap_txt
+
+    # (3) Empirical weight-deviation diagnostic wording & table label (no Barber coverage bound claim)
+    for txt in (res_txt, pap_txt):
+        assert "Weight TV Diag" in txt
+        assert "| TV Bound |" not in txt
+        assert "empirical weight-deviation diagnostic" in txt
+        assert "Barber TV shift bound" not in txt
+        assert "Barber (`arXiv:2202.13415`) TV bound" not in txt
+        assert "bounded explicitly via Barber" not in txt
+    assert "Barber TV bound" not in readme_txt
+    assert "empirical weight-deviation diagnostic" in readme_txt
+
+    # (4) H4 single-pass RAID labels, calib_vel disjointness vs pilot overlap, RMS & in-sample tau
+    for txt in (res_txt, pap_txt):
+        assert "Rel 1-Pass RAID ECE Cut" in txt
+        assert "Abs 1-Pass RAID ECE Gain" in txt
+        assert "Rel k2 ECE Cut" not in txt
+        assert "Abs k2 ECE Gain" not in txt
+        assert "Evaluated on disjoint calib_vel" not in txt
+        assert "Calibrated on source_id-disjoint calib_vel" in txt
+        assert "Burst-1 1,000-doc pilot overlaps eval_vel." in txt
+        assert "dose_targets=None" in txt
+        assert "in-sample on" in txt and "calib_vel" in txt
+    assert "dose_targets=None" in readme_txt and "in-sample on `calib_vel`" in readme_txt
+
+    # (5) P2-F1 ID-only vs mixed ID+OOD DIPPER composition & W3/W4 runtime-cap / warm-start uncertainty
+    for txt in (res_txt, pap_txt, readme_txt):
+        assert "ID generators only" in txt
+        assert "mixed ID + OOD generators" in txt
+        assert "strict=False" in txt
+        assert "unrecorded" in txt
+
+    # Optional offline temp-render parity against real archived summary_p2.json (writes strictly to tmp_path)
+    real_summary = REPO_ROOT / "results" / "phase2" / "summary_p2.json"
+    if real_summary.is_file():
+        real_ws = tmp_path / "real_ws"
+        real_sum_copy = real_ws / "results" / "phase2" / "summary_p2.json"
+        real_sum_copy.parent.mkdir(parents=True, exist_ok=True)
+        real_sum_copy.write_bytes(real_summary.read_bytes())
+        real_out = real_ws / "docs" / "phase2"
+        rc_real = render_mod.main([
+            "--summary", str(real_sum_copy),
+            "--out-dir", str(real_out),
+            "--templates-dir", str(TEMPLATES_DIR),
+            "--quiet",
+        ])
+        assert rc_real == 0
+        real_res = (real_out / "RESULTS_P2.md").read_text(encoding="utf-8")
+        real_pap = (real_out / "paper_v2.md").read_text(encoding="utf-8")
+        for p, txt in ((real_out / "RESULTS_P2.md", real_res), (real_out / "paper_v2.md", real_pap)):
+            assert verify_mod.check_placeholders(p, txt) == []
+            assert verify_mod.check_privacy_and_secrets(p, txt) == []
+            _, tbl_errs = verify_mod.parse_and_validate_gfm_tables(p, txt)
+            assert tbl_errs == []
+            assert verify_mod.check_math_blocks(p, txt) == []
+        assert "Weight TV Diag" in real_res and "Weight TV Diag" in real_pap
+        assert "Rel 1-Pass RAID ECE Cut" in real_res and "Abs 1-Pass RAID ECE Gain" in real_pap
+        assert "Calibrated on source_id-disjoint calib_vel (n=2000) -> eval_vel (n=6000); Burst-1 1,000-doc pilot overlaps eval_vel." in real_res

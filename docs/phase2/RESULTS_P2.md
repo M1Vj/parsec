@@ -43,11 +43,11 @@ AI coding and research agents were heavily involved across ideation/literature r
 | P2-F7 | Engineering & Phase 1 Preservation Gate       | fail   | engineering_check_failed                              | n/a    | n/a    |
 
 - **What each reported gate p-value actually tests:**
-  - `P2-F1`: two-sided `source_id`-clustered bootstrap difference in `ECE_db` (`eval_dipper_paraphrase` minus `eval_clean_id`) on `mbert_large_clean_fit_s42` (does not separately test `risk@1%FPR`; `P2-F1`'s clean-calibration threshold checks `clean_best_ece_db=0.0035` as the minimum over eligible non-barred models rather than primary seed `42` alone).
+  - `P2-F1`: two-sided `source_id`-clustered bootstrap difference in `ECE_db` (`eval_dipper_paraphrase` minus `eval_clean_id`) on `mbert_large_clean_fit_s42` (does not separately test `risk@1%FPR`; `eval_clean_id` covers ID generators only whereas `eval_dipper_paraphrase` pools ID and OOD generators, combining paraphrase and generator shift; `P2-F1`'s clean-calibration threshold checks `clean_best_ece_db=0.0035` as the minimum over eligible non-barred models rather than primary seed `42` alone).
   - `P2-F2`: threshold-only check on `kev_fitted_clean_fit_s42` vs. `mbert_large_clean_fit_s42` (no hypothesis test).
   - `P2-F3`: two-sided `source_id`-clustered paired bootstrap difference in overall unseen OOD trajectory `ECE_db` (`D-QATS` minus `Global T-scaling`) on `mbert_large_clean_fit_s42` (Global T-scaling fits on clean `calib_fit` only vs. `calib_fit` $\cup$ `calib_traj` for D-QATS, so this test does not isolate dose conditioning alone; does not test Brier, Static QATS, or monotonic abstention in the `5`-test gate family).
   - `P2-F4`: two-sided `source_id`-clustered paired bootstrap difference in pooled ESL-only human FPR (`ss_mcp_h3a` minus `global_split`) on `mbert_large_clean_fit_s42` (identically zero under `K = 1`; no paired test against `length_mcp_2505_05084` is archived).
-  - `P2-F5`: two-sided `source_id`-clustered paired bootstrap difference in selective-classification `AURC` (`ss_wcp_full` minus `MahalanobisOODGate`, both scored on shared D-QATS probabilities `p_for_h3`) on the 100%-shifted stream (`rate_100pct`) for `mbert_large_clean_fit_s42` (tests `rate_100pct` AURC only, not stream coverage).
+  - `P2-F5`: two-sided `source_id`-clustered paired bootstrap difference in selective-classification `AURC` (`ss_wcp_full` minus `MahalanobisOODGate`, both scoring shared D-QATS probabilities `p_for_h3` at Global T-scaling's `tau_cal` rather than D-QATS's own 1%-FPR threshold `tau_dq`, so AURC compares selective-confidence ranking only under that fixed archived rule) on the 100%-shifted stream (`rate_100pct`) for `mbert_large_clean_fit_s42` (tests `rate_100pct` AURC only, not stream coverage).
   - `P2-F6`: two-sided `source_id`-clustered paired bootstrap difference in `eval_vel` paraphrase `ECE_db` (`vel - base = +0.0069`); when `vel - base > 0` (`+0.0069` on the archived run), rejection reflects a small adverse worsening of paraphrase `ECE_db`, not an improvement, and does not test ESL FPR.
   - `P2-F7`: deterministic engineering and preservation checks (no hypothesis test; archived `pytest_passed=true` is a retrospective receipt added in `0bbd5da` without an archived test log, distinct from running `pytest` on the current checkout).
 
@@ -176,9 +176,10 @@ AI coding and research agents were heavily involved across ideation/literature r
 
 - **Gate `P2-F1` (H1a Scale Replication):** status `pass` (`p_raw=0.0010`, `p_holm=0.0050`, reason: `clean_calibrated_and_paraphrase_degradation_confirmed`).
   - `P2-F1` clean-calibration check (`clean_best_ece_db`): `0.0035` (minimum clean ID `ECE_db` across all eligible non-barred models; remaining `P2-F1` metrics and p-value use primary seed `42` below).
-  - Primary `ModernBERT-large` (`mbert_large_clean_fit_s42`): clean ID `ECE_db=0.0040`, `AUROC=0.9991`, transferred `risk@1%FPR=0.0098`, `TPR@1%FPR=0.9892`; clean OOD `ECE_db=0.0049`, `TPR@1%FPR=0.9898`; unseen DIPPER paraphrase `ECE_db=0.2553`, transferred `risk@1%FPR=0.3082`, `TPR@1%FPR=0.6609`; MAGE OOD `ECE_db=0.2703`, `TPR@1%FPR=0.8440`.
+  - Primary `ModernBERT-large` (`mbert_large_clean_fit_s42`): clean ID (`eval_clean_id`, ID generators only) `ECE_db=0.0040`, `AUROC=0.9991`, transferred `risk@1%FPR=0.0098`, `TPR@1%FPR=0.9892`; clean OOD `ECE_db=0.0049`, `TPR@1%FPR=0.9898`; unseen DIPPER paraphrase (`eval_dipper_paraphrase`, mixed ID + OOD generators) `ECE_db=0.2553`, transferred `risk@1%FPR=0.3082`, `TPR@1%FPR=0.6609`; MAGE OOD `ECE_db=0.2703`, `TPR@1%FPR=0.8440`.
 - **Gate `P2-F2` (H1b Authentic `kev_fitted`):** status `kill` (reason: `pointer_head_architectural_boundary`; threshold check on code-default seed-42 primary run; `s1337` clean `ECE_db=0.0045` and `s2026` clean `ECE_db=0.0220` clear `<= 0.05`).
   - Primary `kev_fitted` (`kev_fitted_clean_fit_s42`): clean ID `AUROC=0.9958`, `ECE_db=0.0527`, clean OOD `TPR@1%FPR=0.9673`, OOD TPR gap vs. `ModernBERT-large` (`mbert - kev`): `0.0225`.
+  - **W3/W4 Execution Provenance Note:** `w3_train_encoders.py` and `w4_train_kev.py` apply hardware-adaptive runtime caps (`max_length`, batch/accumulation sizing, and wall-clock training guards), and `w4_train_kev.py` loads `jaredpalmer/kev-0.8b` weights via `strict=False` warm-start inside a `try/except` block. Archived `metadata_json` confirms `max_length=1024` for `mbert_large_clean_fit_s2026` and `512` for the other five `ModernBERT-large` and four `DeBERTa-v3-large` runs, but omits GPU class, effective batch size, step completion / wall-clock guard status, W4 `max_length`, and warm-start matched-key counts; whether any run experienced training truncation or partial warm-start loading is therefore unrecorded rather than established.
 - **Contamination Bar:** Runs flagged `barred_from_raid_ood_claims=true` (`ext_desklib`) are excluded from all RAID OOD headlines, Figure 1, and Gates `P2-F1`/`P2-F2`, and are evaluated OOD strictly on unseen paraphrasers (`OLMo-2` / `Mistral`), ESL corpora, and `MAGE`.
 
 ### 2.1 Multi-Seed Aggregated Summary (Mean ± Std Across Seeds)
@@ -440,9 +441,9 @@ Per the recorded P0-2 policy (`train_normalize: false`), training never applies 
 - **Gate `P2-F4` (H3a `SS-MCP` ESL Fairness + Negative Control):** status `kill` (`p_raw=1.0000`, `p_holm=1.0000`, reason: `ss_mcp_kill_criterion_triggered`). The archived p-value compares `SS-MCP` with `global_split`; no paired test against `length_mcp_2505_05084` is recorded.
 - **Pipeline Kill, `calib_fit` vs. Registered `calib_conf` Floor, & Shared H3 Probabilities:** Although `PREREGISTRATION_P2.md` registered `min_human_stratum_size >= 250` on `calib_conf` (`2,952` clean human rows), Stage W7 enforced it on the smaller `calib_fit` split (`2,028` clean human rows), collapsing `SS-MCP` to `K = 1` across `19` of `19` evaluated runs and matching `global_split` worst-group ESL FPR in `19` of `19` runs. **`P2-F4` is therefore a pipeline kill and the multistratum effect of active style stratification is not evaluable — not evidence against active style stratification.** In addition, all five conformal variants consume shared D-QATS probabilities `p_for_h3`, limiting causal attribution between D-QATS and conformal defenses.
 - **Primary Run (`mbert_large_clean_fit_s42`) Headlines ($\alpha = 0.01$, Stage-1 selected `K = 1`):**
-  - Worst-group ESL FPR: Global Split `0.9477` vs. Length-MCP (`arXiv:2505.05084`) `0.7104` vs. `SS-MCP` `0.9477` (worst group: `ellipse_ell`).
-  - Native-Academic Negative Control (`PERSUADE 2.0` native `0.9655` + `LOCNESS N.dev` `0.5400` + RAID `abstracts`/`poetry` `0.0087`): composite abstention rate `0.0004`, composite FPR `0.7847` (vs. Length-MCP `0.3566`).
-  - Signed vs. clipped reference gap & essay-domain overflagging: signed ESL-minus-native gap (`ellipse_ell` minus `persuade_native`) is `-0.0178` for `SS-MCP` (clipped `ref_gap` `0.0000`) vs. `+0.2724` (clipped `0.2724`) for Length-MCP; relative gap reduction is `0.0000`. Because `persuade_native` native student essays are flagged at `0.9655` while RAID `abstracts`/`poetry` stays at `0.0087`, this primary-run failure reflects essay-domain overflagging rather than evidence of ESL-specific harm exceeding native student writers. Length-MCP had lower worst-group ESL and negative-control false-positive rates.
+  - Worst-group ESL FPR: Global Split `0.9477` vs. `length_mcp_2505_05084` (length-binned, abstaining `SSWCP` proxy, not standalone forced-binary `LengthBinnedMCP` of `arXiv:2505.05084`) `0.7104` vs. `SS-MCP` `0.9477` (worst group: `ellipse_ell`).
+  - Native-Academic Negative Control (`PERSUADE 2.0` native `0.9655` + `LOCNESS N.dev` `0.5400` + RAID `abstracts`/`poetry` `0.0087`): composite abstention rate `0.0004`, composite FPR `0.7847` (vs. `length_mcp_2505_05084` `0.3566`).
+  - Signed vs. clipped reference gap, `length_mcp_2505_05084` proxy behavior & essay-domain overflagging: signed ESL-minus-native gap (`ellipse_ell` minus `persuade_native`) is `-0.0178` for `SS-MCP` (clipped `ref_gap` `0.0000`) vs. `+0.2724` (clipped `0.2724`) for `length_mcp_2505_05084`; relative gap reduction is `0.0000`. Because `persuade_native` native student essays are flagged at `0.9655` while RAID `abstracts`/`poetry` stays at `0.0087`, this primary-run failure reflects essay-domain overflagging rather than evidence of ESL-specific harm exceeding native student writers. In Stage W7, `length_mcp_2505_05084` runs through abstaining class-conditional `SSWCP(use_length_mcp=True)` rather than forced-binary `LengthBinnedMCP`; it recorded lower worst-group ESL and negative-control FPR alongside small-bin unbounded quantiles (`tau = +inf`) and elevated abstention (reported descriptively, without claiming a causal explanation).
   - Clean AI TPR loss: `0.0000`; `perplexity_misspelling` extra FN: `0.0000`.
 
 | Run ID                          | Variant               | K_sel | Worst ESL Grp | Worst ESL FPR | Max-Min Gap | Ref Gap | ESL Abstain | NegCtrl Abstain | NegCtrl FPR | Clean AI TPR |
@@ -552,296 +553,296 @@ Per the recorded P0-2 policy (`train_normalize: false`), training never applies 
 - **Gate `P2-F5` (H3b `PS-WCP` / Composed `SS-WCP` Shift Coverage):** status `fail` (`p_raw=0.0010`, `p_holm=0.0050`, reason: `ps_wcp_below_pass_threshold`).
 - **Primary Run (`mbert_large_clean_fit_s42`) Headlines ($\alpha = 0.10$, target coverage band $[0.87, 0.95]$):**
   - Composed `ss_wcp_full` marginal coverage: 100% pure `0.5939`, 30%-mixed `0.8025`, 10%-mixed `0.8696`.
-  - Minimum Kish effective sample size ratio $n_{\text{eff}}/n_{\text{conf}}$ across all three streams: `0.1449`; Barber (`arXiv:2202.13415`) TV bound on 100% pure stream: `0.6115`.
-  - Selective risk AURC (100% pure stream): `ss_wcp_full=0.1901` vs. Mahalanobis OOD gate `0.2337` (relative AURC reduction: `0.1864`; both scored on shared D-QATS probabilities `p_for_h3`, with `ss_wcp_full` identical to `ps_wcp_h3b` under `K = 1`; gate `P2-F5` p-value tests this `rate_100pct` AURC difference only). In the archived primary run, Global Split, SS-MCP and PS-WCP tie SS-WCP exactly on this stream. The gain over Mahalanobis is shared by all four. Their abstentions on the primary run are empty sets across the three streams. See the [archive audit](ARCHIVE_AUDIT.md) for the decomposition and the overlap between the velocity pilot and evaluation samples.
+  - Minimum Kish effective sample size ratio $n_{\text{eff}}/n_{\text{conf}}$ across all three streams: `0.1449`; empirical weight-deviation diagnostic on 100% pure stream (`0.5 * mean(|w_norm * n - 1|)` on `calib_conf` weights, stored under `tv_bound` and inspired by Barber et al., `arXiv:2202.13415`; not a formal population TV coverage bound and `0.0000` for unweighted variants): `0.6115`.
+  - Selective risk AURC (100% pure stream): `ss_wcp_full=0.1901` vs. Mahalanobis OOD gate `0.2337` (relative AURC reduction: `0.1864`; both score shared D-QATS probabilities `p_for_h3` at Global T-scaling's `tau_cal` rather than D-QATS's own 1%-FPR threshold `tau_dq` — the same mismatch applies to `ss_wcp` and `mahalanobis_ood` curves in `defense_pareto`, whereas `defense_pareto`'s standalone `dqats` curve uses `tau_dq` — so H3b and `defense_pareto` AURC values compare selective-confidence ranking only under that archived threshold rule, with `ss_wcp_full` identical to `ps_wcp_h3b` under `K = 1`; gate `P2-F5` p-value tests this `rate_100pct` AURC difference only). In the archived primary run, Global Split, SS-MCP and PS-WCP tie SS-WCP exactly on this stream. The gain over Mahalanobis is shared by all four. Their abstentions on the primary run are empty sets across the three streams. See the [archive audit](ARCHIVE_AUDIT.md) for the decomposition and the overlap between the velocity pilot and evaluation samples.
 
-| Run ID                          | Stream      | Variant               | Coverage | Abstain | Set Size | n_eff/n | TV Bound | Unbounded | AURC   | Mahal AURC | Rel AURC Gain |
-| ------------------------------- | ----------- | --------------------- | -------- | ------- | -------- | ------- | -------- | --------- | ------ | ---------- | ------------- |
-| `deberta_large_clean_fit_s1337` | rate_100pct | global_split          | 0.5529   | 0.0564  | 0.9436   | 1.0000  | 0.0000   | 0.0000    | 0.4785 | 0.5026     | 0.0481        |
-| `deberta_large_clean_fit_s1337` | rate_100pct | length_mcp_2505_05084 | 0.5629   | 0.0532  | 0.9639   | 1.0000  | 0.0000   | 0.0000    | 0.4784 | 0.5026     | 0.0482        |
-| `deberta_large_clean_fit_s1337` | rate_100pct | ss_mcp_h3a            | 0.5529   | 0.0564  | 0.9436   | 1.0000  | 0.0000   | 0.0000    | 0.4785 | 0.5026     | 0.0481        |
-| `deberta_large_clean_fit_s1337` | rate_100pct | ps_wcp_h3b            | 0.6214   | 0.0789  | 1.0789   | 0.1538  | 0.6000   | 0.0000    | 0.4785 | 0.5026     | 0.0481        |
-| `deberta_large_clean_fit_s1337` | rate_100pct | ss_wcp_full           | 0.6214   | 0.0789  | 1.0789   | 0.1538  | 0.6000   | 0.0000    | 0.4785 | 0.5026     | 0.0481        |
-| `deberta_large_clean_fit_s1337` | rate_30pct  | global_split          | 0.7951   | 0.0469  | 0.9531   | 1.0000  | 0.0000   | 0.0000    | 0.3177 | 0.4344     | 0.2687        |
-| `deberta_large_clean_fit_s1337` | rate_30pct  | length_mcp_2505_05084 | 0.8023   | 0.0566  | 0.9724   | 1.0000  | 0.0000   | 0.0038    | 0.3175 | 0.4344     | 0.2692        |
-| `deberta_large_clean_fit_s1337` | rate_30pct  | ss_mcp_h3a            | 0.7951   | 0.0469  | 0.9531   | 1.0000  | 0.0000   | 0.0000    | 0.3177 | 0.4344     | 0.2687        |
-| `deberta_large_clean_fit_s1337` | rate_30pct  | ps_wcp_h3b            | 0.8080   | 0.0230  | 0.9770   | 0.8101  | 0.1717   | 0.0000    | 0.3177 | 0.4344     | 0.2687        |
-| `deberta_large_clean_fit_s1337` | rate_30pct  | ss_wcp_full           | 0.8080   | 0.0230  | 0.9770   | 0.8101  | 0.1717   | 0.0000    | 0.3177 | 0.4344     | 0.2687        |
-| `deberta_large_clean_fit_s1337` | rate_10pct  | global_split          | 0.8669   | 0.0417  | 0.9583   | 1.0000  | 0.0000   | 0.0000    | 0.2836 | 0.4209     | 0.3264        |
-| `deberta_large_clean_fit_s1337` | rate_10pct  | length_mcp_2505_05084 | 0.8724   | 0.0555  | 0.9756   | 1.0000  | 0.0000   | 0.0042    | 0.2834 | 0.4209     | 0.3267        |
-| `deberta_large_clean_fit_s1337` | rate_10pct  | ss_mcp_h3a            | 0.8669   | 0.0417  | 0.9583   | 1.0000  | 0.0000   | 0.0000    | 0.2836 | 0.4209     | 0.3264        |
-| `deberta_large_clean_fit_s1337` | rate_10pct  | ps_wcp_h3b            | 0.8698   | 0.0359  | 0.9641   | 0.9372  | 0.0984   | 0.0000    | 0.2836 | 0.4209     | 0.3264        |
-| `deberta_large_clean_fit_s1337` | rate_10pct  | ss_wcp_full           | 0.8698   | 0.0359  | 0.9641   | 0.9372  | 0.0984   | 0.0000    | 0.2836 | 0.4209     | 0.3264        |
-| `deberta_large_clean_fit_s2026` | rate_100pct | global_split          | 0.5421   | 0.0596  | 0.9404   | 1.0000  | 0.0000   | 0.0000    | 0.4475 | 0.3762     | -0.1894       |
-| `deberta_large_clean_fit_s2026` | rate_100pct | length_mcp_2505_05084 | 0.5450   | 0.0521  | 0.9550   | 1.0000  | 0.0000   | 0.0000    | 0.4473 | 0.3762     | -0.1888       |
-| `deberta_large_clean_fit_s2026` | rate_100pct | ss_mcp_h3a            | 0.5421   | 0.0596  | 0.9404   | 1.0000  | 0.0000   | 0.0000    | 0.4475 | 0.3762     | -0.1894       |
-| `deberta_large_clean_fit_s2026` | rate_100pct | ps_wcp_h3b            | 0.5804   | 0.0189  | 1.0189   | 0.1495  | 0.6091   | 0.0000    | 0.4475 | 0.3762     | -0.1894       |
-| `deberta_large_clean_fit_s2026` | rate_100pct | ss_wcp_full           | 0.5804   | 0.0189  | 1.0189   | 0.1495  | 0.6091   | 0.0000    | 0.4475 | 0.3762     | -0.1894       |
-| `deberta_large_clean_fit_s2026` | rate_30pct  | global_split          | 0.7938   | 0.0500  | 0.9500   | 1.0000  | 0.0000   | 0.0000    | 0.2965 | 0.3430     | 0.1355        |
-| `deberta_large_clean_fit_s2026` | rate_30pct  | length_mcp_2505_05084 | 0.7981   | 0.0528  | 0.9690   | 1.0000  | 0.0000   | 0.0038    | 0.2964 | 0.3430     | 0.1359        |
-| `deberta_large_clean_fit_s2026` | rate_30pct  | ss_mcp_h3a            | 0.7938   | 0.0500  | 0.9500   | 1.0000  | 0.0000   | 0.0000    | 0.2965 | 0.3430     | 0.1355        |
-| `deberta_large_clean_fit_s2026` | rate_30pct  | ps_wcp_h3b            | 0.7989   | 0.0403  | 0.9597   | 0.8046  | 0.1817   | 0.0000    | 0.2965 | 0.3430     | 0.1355        |
-| `deberta_large_clean_fit_s2026` | rate_30pct  | ss_wcp_full           | 0.7989   | 0.0403  | 0.9597   | 0.8046  | 0.1817   | 0.0000    | 0.2965 | 0.3430     | 0.1355        |
-| `deberta_large_clean_fit_s2026` | rate_10pct  | global_split          | 0.8649   | 0.0477  | 0.9523   | 1.0000  | 0.0000   | 0.0000    | 0.2639 | 0.3383     | 0.2198        |
-| `deberta_large_clean_fit_s2026` | rate_10pct  | length_mcp_2505_05084 | 0.8699   | 0.0535  | 0.9710   | 1.0000  | 0.0000   | 0.0042    | 0.2640 | 0.3383     | 0.2196        |
-| `deberta_large_clean_fit_s2026` | rate_10pct  | ss_mcp_h3a            | 0.8649   | 0.0477  | 0.9523   | 1.0000  | 0.0000   | 0.0000    | 0.2639 | 0.3383     | 0.2198        |
-| `deberta_large_clean_fit_s2026` | rate_10pct  | ps_wcp_h3b            | 0.8667   | 0.0448  | 0.9552   | 0.9216  | 0.1136   | 0.0000    | 0.2639 | 0.3383     | 0.2198        |
-| `deberta_large_clean_fit_s2026` | rate_10pct  | ss_wcp_full           | 0.8667   | 0.0448  | 0.9552   | 0.9216  | 0.1136   | 0.0000    | 0.2639 | 0.3383     | 0.2198        |
-| `deberta_large_clean_fit_s42`   | rate_100pct | global_split          | 0.5493   | 0.0243  | 1.0243   | 1.0000  | 0.0000   | 0.0000    | 0.3266 | 0.3347     | 0.0243        |
-| `deberta_large_clean_fit_s42`   | rate_100pct | length_mcp_2505_05084 | 0.5646   | 0.0682  | 1.0318   | 1.0000  | 0.0000   | 0.0000    | 0.3267 | 0.3347     | 0.0238        |
-| `deberta_large_clean_fit_s42`   | rate_100pct | ss_mcp_h3a            | 0.5493   | 0.0243  | 1.0243   | 1.0000  | 0.0000   | 0.0000    | 0.3266 | 0.3347     | 0.0243        |
-| `deberta_large_clean_fit_s42`   | rate_100pct | ps_wcp_h3b            | 0.6800   | 0.2075  | 1.2075   | 0.1224  | 0.6367   | 0.0000    | 0.3266 | 0.3347     | 0.0243        |
-| `deberta_large_clean_fit_s42`   | rate_100pct | ss_wcp_full           | 0.6800   | 0.2075  | 1.2075   | 0.1224  | 0.6367   | 0.0000    | 0.3266 | 0.3347     | 0.0243        |
-| `deberta_large_clean_fit_s42`   | rate_30pct  | global_split          | 0.8002   | 0.0372  | 1.0372   | 1.0000  | 0.0000   | 0.0000    | 0.1835 | 0.1966     | 0.0666        |
-| `deberta_large_clean_fit_s42`   | rate_30pct  | length_mcp_2505_05084 | 0.8027   | 0.0999  | 1.0493   | 1.0000  | 0.0000   | 0.0038    | 0.1837 | 0.1966     | 0.0655        |
-| `deberta_large_clean_fit_s42`   | rate_30pct  | ss_mcp_h3a            | 0.8002   | 0.0372  | 1.0372   | 1.0000  | 0.0000   | 0.0000    | 0.1835 | 0.1966     | 0.0666        |
-| `deberta_large_clean_fit_s42`   | rate_30pct  | ps_wcp_h3b            | 0.8322   | 0.1109  | 1.1109   | 0.7783  | 0.1936   | 0.0000    | 0.1835 | 0.1966     | 0.0666        |
-| `deberta_large_clean_fit_s42`   | rate_30pct  | ss_wcp_full           | 0.8322   | 0.1109  | 1.1109   | 0.7783  | 0.1936   | 0.0000    | 0.1835 | 0.1966     | 0.0666        |
-| `deberta_large_clean_fit_s42`   | rate_10pct  | global_split          | 0.8705   | 0.0401  | 1.0401   | 1.0000  | 0.0000   | 0.0000    | 0.1560 | 0.1627     | 0.0410        |
-| `deberta_large_clean_fit_s42`   | rate_10pct  | length_mcp_2505_05084 | 0.8674   | 0.1088  | 1.0498   | 1.0000  | 0.0000   | 0.0042    | 0.1563 | 0.1627     | 0.0391        |
-| `deberta_large_clean_fit_s42`   | rate_10pct  | ss_mcp_h3a            | 0.8705   | 0.0401  | 1.0401   | 1.0000  | 0.0000   | 0.0000    | 0.1560 | 0.1627     | 0.0410        |
-| `deberta_large_clean_fit_s42`   | rate_10pct  | ps_wcp_h3b            | 0.8799   | 0.0631  | 1.0631   | 0.9145  | 0.1166   | 0.0000    | 0.1560 | 0.1627     | 0.0410        |
-| `deberta_large_clean_fit_s42`   | rate_10pct  | ss_wcp_full           | 0.8799   | 0.0631  | 1.0631   | 0.9145  | 0.1166   | 0.0000    | 0.1560 | 0.1627     | 0.0410        |
-| `deberta_large_para_aug_s42`    | rate_100pct | global_split          | 0.6679   | 0.0879  | 0.9121   | 1.0000  | 0.0000   | 0.0000    | 0.1897 | 0.1588     | -0.1951       |
-| `deberta_large_para_aug_s42`    | rate_100pct | length_mcp_2505_05084 | 0.6754   | 0.1000  | 0.9329   | 1.0000  | 0.0000   | 0.0000    | 0.1901 | 0.1588     | -0.1975       |
-| `deberta_large_para_aug_s42`    | rate_100pct | ss_mcp_h3a            | 0.6679   | 0.0879  | 0.9121   | 1.0000  | 0.0000   | 0.0000    | 0.1897 | 0.1588     | -0.1951       |
-| `deberta_large_para_aug_s42`    | rate_100pct | ps_wcp_h3b            | 0.7811   | 0.1418  | 1.1418   | 0.1581  | 0.6071   | 0.0000    | 0.1897 | 0.1588     | -0.1951       |
-| `deberta_large_para_aug_s42`    | rate_100pct | ss_wcp_full           | 0.7811   | 0.1418  | 1.1418   | 0.1581  | 0.6071   | 0.0000    | 0.1897 | 0.1588     | -0.1951       |
-| `deberta_large_para_aug_s42`    | rate_30pct  | global_split          | 0.8305   | 0.0600  | 0.9400   | 1.0000  | 0.0000   | 0.0000    | 0.0995 | 0.1009     | 0.0134        |
-| `deberta_large_para_aug_s42`    | rate_30pct  | length_mcp_2505_05084 | 0.8350   | 0.0733  | 0.9621   | 1.0000  | 0.0000   | 0.0038    | 0.0988 | 0.1009     | 0.0205        |
-| `deberta_large_para_aug_s42`    | rate_30pct  | ss_mcp_h3a            | 0.8305   | 0.0600  | 0.9400   | 1.0000  | 0.0000   | 0.0000    | 0.0995 | 0.1009     | 0.0134        |
-| `deberta_large_para_aug_s42`    | rate_30pct  | ps_wcp_h3b            | 0.8522   | 0.0235  | 0.9765   | 0.8152  | 0.1782   | 0.0000    | 0.0995 | 0.1009     | 0.0134        |
-| `deberta_large_para_aug_s42`    | rate_30pct  | ss_wcp_full           | 0.8522   | 0.0235  | 0.9765   | 0.8152  | 0.1782   | 0.0000    | 0.0995 | 0.1009     | 0.0134        |
-| `deberta_large_para_aug_s42`    | rate_10pct  | global_split          | 0.8772   | 0.0526  | 0.9474   | 1.0000  | 0.0000   | 0.0000    | 0.0817 | 0.0877     | 0.0677        |
-| `deberta_large_para_aug_s42`    | rate_10pct  | length_mcp_2505_05084 | 0.8800   | 0.0671  | 0.9672   | 1.0000  | 0.0000   | 0.0042    | 0.0810 | 0.0877     | 0.0758        |
-| `deberta_large_para_aug_s42`    | rate_10pct  | ss_mcp_h3a            | 0.8772   | 0.0526  | 0.9474   | 1.0000  | 0.0000   | 0.0000    | 0.0817 | 0.0877     | 0.0677        |
-| `deberta_large_para_aug_s42`    | rate_10pct  | ps_wcp_h3b            | 0.8881   | 0.0359  | 0.9641   | 0.9216  | 0.1112   | 0.0000    | 0.0817 | 0.0877     | 0.0677        |
-| `deberta_large_para_aug_s42`    | rate_10pct  | ss_wcp_full           | 0.8881   | 0.0359  | 0.9641   | 0.9216  | 0.1112   | 0.0000    | 0.0817 | 0.0877     | 0.0677        |
-| `ext_desklib`                   | rate_100pct | global_split          | 0.5514   | 0.1568  | 0.8432   | 1.0000  | 0.0000   | 0.0000    | 0.1839 | 0.3203     | 0.4259        |
-| `ext_desklib`                   | rate_100pct | length_mcp_2505_05084 | 0.5661   | 0.1371  | 0.8686   | 1.0000  | 0.0000   | 0.0000    | 0.1844 | 0.3203     | 0.4243        |
-| `ext_desklib`                   | rate_100pct | ss_mcp_h3a            | 0.5514   | 0.1568  | 0.8432   | 1.0000  | 0.0000   | 0.0000    | 0.1839 | 0.3203     | 0.4259        |
-| `ext_desklib`                   | rate_100pct | ps_wcp_h3b            | 0.6282   | 0.0057  | 1.0057   | 0.3299  | 0.4240   | 0.0000    | 0.1839 | 0.3203     | 0.4259        |
-| `ext_desklib`                   | rate_100pct | ss_wcp_full           | 0.6282   | 0.0057  | 1.0057   | 0.3299  | 0.4240   | 0.0000    | 0.1839 | 0.3203     | 0.4259        |
-| `ext_desklib`                   | rate_30pct  | global_split          | 0.7990   | 0.0917  | 0.9083   | 1.0000  | 0.0000   | 0.0000    | 0.0469 | 0.1325     | 0.6462        |
-| `ext_desklib`                   | rate_30pct  | length_mcp_2505_05084 | 0.8076   | 0.0861  | 0.9259   | 1.0000  | 0.0000   | 0.0038    | 0.0471 | 0.1325     | 0.6445        |
-| `ext_desklib`                   | rate_30pct  | ss_mcp_h3a            | 0.7990   | 0.0917  | 0.9083   | 1.0000  | 0.0000   | 0.0000    | 0.0469 | 0.1325     | 0.6462        |
-| `ext_desklib`                   | rate_30pct  | ps_wcp_h3b            | 0.8240   | 0.0485  | 0.9515   | 0.9077  | 0.1131   | 0.0000    | 0.0469 | 0.1325     | 0.6462        |
-| `ext_desklib`                   | rate_30pct  | ss_wcp_full           | 0.8240   | 0.0485  | 0.9515   | 0.9077  | 0.1131   | 0.0000    | 0.0469 | 0.1325     | 0.6462        |
-| `ext_desklib`                   | rate_10pct  | global_split          | 0.8674   | 0.0720  | 0.9280   | 1.0000  | 0.0000   | 0.0000    | 0.0231 | 0.0811     | 0.7153        |
-| `ext_desklib`                   | rate_10pct  | length_mcp_2505_05084 | 0.8741   | 0.0698  | 0.9432   | 1.0000  | 0.0000   | 0.0042    | 0.0234 | 0.0811     | 0.7119        |
-| `ext_desklib`                   | rate_10pct  | ss_mcp_h3a            | 0.8674   | 0.0720  | 0.9280   | 1.0000  | 0.0000   | 0.0000    | 0.0231 | 0.0811     | 0.7153        |
-| `ext_desklib`                   | rate_10pct  | ps_wcp_h3b            | 0.8807   | 0.0527  | 0.9473   | 0.9635  | 0.0712   | 0.0000    | 0.0231 | 0.0811     | 0.7153        |
-| `ext_desklib`                   | rate_10pct  | ss_wcp_full           | 0.8807   | 0.0527  | 0.9473   | 0.9635  | 0.0712   | 0.0000    | 0.0231 | 0.0811     | 0.7153        |
-| `ext_radar`                     | rate_100pct | global_split          | 0.9179   | 0.5000  | 1.5000   | 1.0000  | 0.0000   | 0.0000    | 0.2338 | 0.3500     | 0.3321        |
-| `ext_radar`                     | rate_100pct | length_mcp_2505_05084 | 0.8939   | 0.4621  | 1.4486   | 1.0000  | 0.0000   | 0.0000    | 0.2359 | 0.3500     | 0.3260        |
-| `ext_radar`                     | rate_100pct | ss_mcp_h3a            | 0.9179   | 0.5000  | 1.5000   | 1.0000  | 0.0000   | 0.0000    | 0.2338 | 0.3500     | 0.3321        |
-| `ext_radar`                     | rate_100pct | ps_wcp_h3b            | 0.8821   | 0.3929  | 1.3929   | 0.3172  | 0.4306   | 0.0000    | 0.2338 | 0.3500     | 0.3321        |
-| `ext_radar`                     | rate_100pct | ss_wcp_full           | 0.8821   | 0.3929  | 1.3929   | 0.3172  | 0.4306   | 0.0000    | 0.2338 | 0.3500     | 0.3321        |
-| `ext_radar`                     | rate_30pct  | global_split          | 0.9103   | 0.4662  | 1.4662   | 1.0000  | 0.0000   | 0.0000    | 0.2367 | 0.3826     | 0.3813        |
-| `ext_radar`                     | rate_30pct  | length_mcp_2505_05084 | 0.8971   | 0.4419  | 1.4337   | 1.0000  | 0.0000   | 0.0038    | 0.2379 | 0.3826     | 0.3784        |
-| `ext_radar`                     | rate_30pct  | ss_mcp_h3a            | 0.9103   | 0.4662  | 1.4662   | 1.0000  | 0.0000   | 0.0000    | 0.2367 | 0.3826     | 0.3813        |
-| `ext_radar`                     | rate_30pct  | ps_wcp_h3b            | 0.8938   | 0.4208  | 1.4208   | 0.9046  | 0.1155   | 0.0000    | 0.2367 | 0.3826     | 0.3813        |
-| `ext_radar`                     | rate_30pct  | ss_wcp_full           | 0.8938   | 0.4208  | 1.4208   | 0.9046  | 0.1155   | 0.0000    | 0.2367 | 0.3826     | 0.3813        |
-| `ext_radar`                     | rate_10pct  | global_split          | 0.9070   | 0.4569  | 1.4569   | 1.0000  | 0.0000   | 0.0000    | 0.2379 | 0.4003     | 0.4058        |
-| `ext_radar`                     | rate_10pct  | length_mcp_2505_05084 | 0.8958   | 0.4343  | 1.4265   | 1.0000  | 0.0000   | 0.0042    | 0.2388 | 0.4003     | 0.4035        |
-| `ext_radar`                     | rate_10pct  | ss_mcp_h3a            | 0.9070   | 0.4569  | 1.4569   | 1.0000  | 0.0000   | 0.0000    | 0.2379 | 0.4003     | 0.4058        |
-| `ext_radar`                     | rate_10pct  | ps_wcp_h3b            | 0.8939   | 0.4220  | 1.4220   | 0.9640  | 0.0716   | 0.0000    | 0.2379 | 0.4003     | 0.4058        |
-| `ext_radar`                     | rate_10pct  | ss_wcp_full           | 0.8939   | 0.4220  | 1.4220   | 0.9640  | 0.0716   | 0.0000    | 0.2379 | 0.4003     | 0.4058        |
-| `kev_fitted_clean_fit_s1337`    | rate_100pct | global_split          | 0.4796   | 0.3300  | 0.6700   | 1.0000  | 0.0000   | 0.0000    | 0.2472 | 0.2636     | 0.0623        |
-| `kev_fitted_clean_fit_s1337`    | rate_100pct | length_mcp_2505_05084 | 0.4868   | 0.3411  | 0.6789   | 1.0000  | 0.0000   | 0.0000    | 0.2468 | 0.2636     | 0.0639        |
-| `kev_fitted_clean_fit_s1337`    | rate_100pct | ss_mcp_h3a            | 0.4796   | 0.3300  | 0.6700   | 1.0000  | 0.0000   | 0.0000    | 0.2472 | 0.2636     | 0.0623        |
-| `kev_fitted_clean_fit_s1337`    | rate_100pct | ps_wcp_h3b            | 0.5121   | 0.2814  | 0.7186   | 0.1751  | 0.5742   | 0.0000    | 0.2472 | 0.2636     | 0.0623        |
-| `kev_fitted_clean_fit_s1337`    | rate_100pct | ss_wcp_full           | 0.5121   | 0.2814  | 0.7186   | 0.1751  | 0.5742   | 0.0000    | 0.2472 | 0.2636     | 0.0623        |
-| `kev_fitted_clean_fit_s1337`    | rate_30pct  | global_split          | 0.7758   | 0.1562  | 0.8438   | 1.0000  | 0.0000   | 0.0000    | 0.0447 | 0.0909     | 0.5079        |
-| `kev_fitted_clean_fit_s1337`    | rate_30pct  | length_mcp_2505_05084 | 0.7782   | 0.1676  | 0.8536   | 1.0000  | 0.0000   | 0.0038    | 0.0445 | 0.0909     | 0.5106        |
-| `kev_fitted_clean_fit_s1337`    | rate_30pct  | ss_mcp_h3a            | 0.7758   | 0.1562  | 0.8438   | 1.0000  | 0.0000   | 0.0000    | 0.0447 | 0.0909     | 0.5079        |
-| `kev_fitted_clean_fit_s1337`    | rate_30pct  | ps_wcp_h3b            | 0.7757   | 0.1564  | 0.8436   | 0.8186  | 0.1827   | 0.0000    | 0.0447 | 0.0909     | 0.5079        |
-| `kev_fitted_clean_fit_s1337`    | rate_30pct  | ss_wcp_full           | 0.7757   | 0.1564  | 0.8436   | 0.8186  | 0.1827   | 0.0000    | 0.0447 | 0.0909     | 0.5079        |
-| `kev_fitted_clean_fit_s1337`    | rate_10pct  | global_split          | 0.8585   | 0.1088  | 0.8912   | 1.0000  | 0.0000   | 0.0000    | 0.0186 | 0.0388     | 0.5189        |
-| `kev_fitted_clean_fit_s1337`    | rate_10pct  | length_mcp_2505_05084 | 0.8593   | 0.1192  | 0.9007   | 1.0000  | 0.0000   | 0.0042    | 0.0185 | 0.0388     | 0.5221        |
-| `kev_fitted_clean_fit_s1337`    | rate_10pct  | ss_mcp_h3a            | 0.8585   | 0.1088  | 0.8912   | 1.0000  | 0.0000   | 0.0000    | 0.0186 | 0.0388     | 0.5189        |
-| `kev_fitted_clean_fit_s1337`    | rate_10pct  | ps_wcp_h3b            | 0.8515   | 0.1173  | 0.8827   | 0.9263  | 0.1159   | 0.0000    | 0.0186 | 0.0388     | 0.5189        |
-| `kev_fitted_clean_fit_s1337`    | rate_10pct  | ss_wcp_full           | 0.8515   | 0.1173  | 0.8827   | 0.9263  | 0.1159   | 0.0000    | 0.0186 | 0.0388     | 0.5189        |
-| `kev_fitted_clean_fit_s2026`    | rate_100pct | global_split          | 0.4979   | 0.3479  | 0.6521   | 1.0000  | 0.0000   | 0.0000    | 0.2154 | 0.2360     | 0.0873        |
-| `kev_fitted_clean_fit_s2026`    | rate_100pct | length_mcp_2505_05084 | 0.4954   | 0.3486  | 0.6514   | 1.0000  | 0.0000   | 0.0000    | 0.2153 | 0.2360     | 0.0876        |
-| `kev_fitted_clean_fit_s2026`    | rate_100pct | ss_mcp_h3a            | 0.4979   | 0.3479  | 0.6521   | 1.0000  | 0.0000   | 0.0000    | 0.2154 | 0.2360     | 0.0873        |
-| `kev_fitted_clean_fit_s2026`    | rate_100pct | ps_wcp_h3b            | 0.6611   | 0.1196  | 0.8804   | 0.1566  | 0.5713   | 0.0000    | 0.2154 | 0.2360     | 0.0873        |
-| `kev_fitted_clean_fit_s2026`    | rate_100pct | ss_wcp_full           | 0.6611   | 0.1196  | 0.8804   | 0.1566  | 0.5713   | 0.0000    | 0.2154 | 0.2360     | 0.0873        |
-| `kev_fitted_clean_fit_s2026`    | rate_30pct  | global_split          | 0.7866   | 0.1604  | 0.8396   | 1.0000  | 0.0000   | 0.0000    | 0.0384 | 0.0746     | 0.4858        |
-| `kev_fitted_clean_fit_s2026`    | rate_30pct  | length_mcp_2505_05084 | 0.7836   | 0.1645  | 0.8430   | 1.0000  | 0.0000   | 0.0038    | 0.0385 | 0.0746     | 0.4845        |
-| `kev_fitted_clean_fit_s2026`    | rate_30pct  | ss_mcp_h3a            | 0.7866   | 0.1604  | 0.8396   | 1.0000  | 0.0000   | 0.0000    | 0.0384 | 0.0746     | 0.4858        |
-| `kev_fitted_clean_fit_s2026`    | rate_30pct  | ps_wcp_h3b            | 0.8184   | 0.1189  | 0.8811   | 0.7642  | 0.1867   | 0.0000    | 0.0384 | 0.0746     | 0.4858        |
-| `kev_fitted_clean_fit_s2026`    | rate_30pct  | ss_wcp_full           | 0.8184   | 0.1189  | 0.8811   | 0.7642  | 0.1867   | 0.0000    | 0.0384 | 0.0746     | 0.4858        |
-| `kev_fitted_clean_fit_s2026`    | rate_10pct  | global_split          | 0.8657   | 0.1096  | 0.8904   | 1.0000  | 0.0000   | 0.0000    | 0.0153 | 0.0372     | 0.5893        |
-| `kev_fitted_clean_fit_s2026`    | rate_10pct  | length_mcp_2505_05084 | 0.8652   | 0.1113  | 0.8971   | 1.0000  | 0.0000   | 0.0042    | 0.0154 | 0.0372     | 0.5864        |
-| `kev_fitted_clean_fit_s2026`    | rate_10pct  | ss_mcp_h3a            | 0.8657   | 0.1096  | 0.8904   | 1.0000  | 0.0000   | 0.0000    | 0.0153 | 0.0372     | 0.5893        |
-| `kev_fitted_clean_fit_s2026`    | rate_10pct  | ps_wcp_h3b            | 0.8781   | 0.0954  | 0.9046   | 0.9030  | 0.1216   | 0.0000    | 0.0153 | 0.0372     | 0.5893        |
-| `kev_fitted_clean_fit_s2026`    | rate_10pct  | ss_wcp_full           | 0.8781   | 0.0954  | 0.9046   | 0.9030  | 0.1216   | 0.0000    | 0.0153 | 0.0372     | 0.5893        |
-| `kev_fitted_clean_fit_s42`      | rate_100pct | global_split          | 0.5050   | 0.1971  | 0.8029   | 1.0000  | 0.0000   | 0.0000    | 0.5417 | 0.6053     | 0.1051        |
-| `kev_fitted_clean_fit_s42`      | rate_100pct | length_mcp_2505_05084 | 0.4911   | 0.2218  | 0.7818   | 1.0000  | 0.0000   | 0.0000    | 0.5415 | 0.6053     | 0.1055        |
-| `kev_fitted_clean_fit_s42`      | rate_100pct | ss_mcp_h3a            | 0.5050   | 0.1971  | 0.8029   | 1.0000  | 0.0000   | 0.0000    | 0.5417 | 0.6053     | 0.1051        |
-| `kev_fitted_clean_fit_s42`      | rate_100pct | ps_wcp_h3b            | 0.5307   | 0.1482  | 0.8518   | 0.1650  | 0.5785   | 0.0000    | 0.5417 | 0.6053     | 0.1051        |
-| `kev_fitted_clean_fit_s42`      | rate_100pct | ss_wcp_full           | 0.5307   | 0.1482  | 0.8518   | 0.1650  | 0.5785   | 0.0000    | 0.5417 | 0.6053     | 0.1051        |
-| `kev_fitted_clean_fit_s42`      | rate_30pct  | global_split          | 0.7927   | 0.1077  | 0.8923   | 1.0000  | 0.0000   | 0.0000    | 0.4322 | 0.6334     | 0.3177        |
-| `kev_fitted_clean_fit_s42`      | rate_30pct  | length_mcp_2505_05084 | 0.7903   | 0.1225  | 0.8957   | 1.0000  | 0.0000   | 0.0038    | 0.4320 | 0.6334     | 0.3180        |
-| `kev_fitted_clean_fit_s42`      | rate_30pct  | ss_mcp_h3a            | 0.7927   | 0.1077  | 0.8923   | 1.0000  | 0.0000   | 0.0000    | 0.4322 | 0.6334     | 0.3177        |
-| `kev_fitted_clean_fit_s42`      | rate_30pct  | ps_wcp_h3b            | 0.7995   | 0.0987  | 0.9013   | 0.7499  | 0.1902   | 0.0000    | 0.4322 | 0.6334     | 0.3177        |
-| `kev_fitted_clean_fit_s42`      | rate_30pct  | ss_wcp_full           | 0.7995   | 0.0987  | 0.9013   | 0.7499  | 0.1902   | 0.0000    | 0.4322 | 0.6334     | 0.3177        |
-| `kev_fitted_clean_fit_s42`      | rate_10pct  | global_split          | 0.8748   | 0.0830  | 0.9170   | 1.0000  | 0.0000   | 0.0000    | 0.4042 | 0.6439     | 0.3722        |
-| `kev_fitted_clean_fit_s42`      | rate_10pct  | length_mcp_2505_05084 | 0.8738   | 0.0962  | 0.9255   | 1.0000  | 0.0000   | 0.0042    | 0.4041 | 0.6439     | 0.3725        |
-| `kev_fitted_clean_fit_s42`      | rate_10pct  | ss_mcp_h3a            | 0.8748   | 0.0830  | 0.9170   | 1.0000  | 0.0000   | 0.0000    | 0.4042 | 0.6439     | 0.3722        |
-| `kev_fitted_clean_fit_s42`      | rate_10pct  | ps_wcp_h3b            | 0.8726   | 0.0854  | 0.9146   | 0.9127  | 0.1215   | 0.0000    | 0.4042 | 0.6439     | 0.3722        |
-| `kev_fitted_clean_fit_s42`      | rate_10pct  | ss_wcp_full           | 0.8726   | 0.0854  | 0.9146   | 0.9127  | 0.1215   | 0.0000    | 0.4042 | 0.6439     | 0.3722        |
-| `kev_fitted_para_aug_s1337`     | rate_100pct | global_split          | 0.6482   | 0.2625  | 0.7375   | 1.0000  | 0.0000   | 0.0000    | 0.0980 | 0.1316     | 0.2551        |
-| `kev_fitted_para_aug_s1337`     | rate_100pct | length_mcp_2505_05084 | 0.6336   | 0.2836  | 0.7164   | 1.0000  | 0.0000   | 0.0000    | 0.0977 | 0.1316     | 0.2576        |
-| `kev_fitted_para_aug_s1337`     | rate_100pct | ss_mcp_h3a            | 0.6482   | 0.2625  | 0.7375   | 1.0000  | 0.0000   | 0.0000    | 0.0980 | 0.1316     | 0.2551        |
-| `kev_fitted_para_aug_s1337`     | rate_100pct | ps_wcp_h3b            | 0.7975   | 0.0389  | 0.9611   | 0.1491  | 0.5965   | 0.0000    | 0.0980 | 0.1316     | 0.2551        |
-| `kev_fitted_para_aug_s1337`     | rate_100pct | ss_wcp_full           | 0.7975   | 0.0389  | 0.9611   | 0.1491  | 0.5965   | 0.0000    | 0.0980 | 0.1316     | 0.2551        |
-| `kev_fitted_para_aug_s1337`     | rate_30pct  | global_split          | 0.8370   | 0.1277  | 0.8723   | 1.0000  | 0.0000   | 0.0000    | 0.0262 | 0.0696     | 0.6227        |
-| `kev_fitted_para_aug_s1337`     | rate_30pct  | length_mcp_2505_05084 | 0.8282   | 0.1436  | 0.8659   | 1.0000  | 0.0000   | 0.0038    | 0.0262 | 0.0696     | 0.6230        |
-| `kev_fitted_para_aug_s1337`     | rate_30pct  | ss_mcp_h3a            | 0.8370   | 0.1277  | 0.8723   | 1.0000  | 0.0000   | 0.0000    | 0.0262 | 0.0696     | 0.6227        |
-| `kev_fitted_para_aug_s1337`     | rate_30pct  | ps_wcp_h3b            | 0.8719   | 0.0808  | 0.9192   | 0.7734  | 0.1908   | 0.0000    | 0.0262 | 0.0696     | 0.6227        |
-| `kev_fitted_para_aug_s1337`     | rate_30pct  | ss_wcp_full           | 0.8719   | 0.0808  | 0.9192   | 0.7734  | 0.1908   | 0.0000    | 0.0262 | 0.0696     | 0.6227        |
-| `kev_fitted_para_aug_s1337`     | rate_10pct  | global_split          | 0.8938   | 0.0868  | 0.9132   | 1.0000  | 0.0000   | 0.0000    | 0.0155 | 0.0546     | 0.7160        |
-| `kev_fitted_para_aug_s1337`     | rate_10pct  | length_mcp_2505_05084 | 0.8859   | 0.1007  | 0.9106   | 1.0000  | 0.0000   | 0.0042    | 0.0155 | 0.0546     | 0.7158        |
-| `kev_fitted_para_aug_s1337`     | rate_10pct  | ss_mcp_h3a            | 0.8938   | 0.0868  | 0.9132   | 1.0000  | 0.0000   | 0.0000    | 0.0155 | 0.0546     | 0.7160        |
-| `kev_fitted_para_aug_s1337`     | rate_10pct  | ps_wcp_h3b            | 0.9033   | 0.0744  | 0.9256   | 0.9141  | 0.1190   | 0.0000    | 0.0155 | 0.0546     | 0.7160        |
-| `kev_fitted_para_aug_s1337`     | rate_10pct  | ss_wcp_full           | 0.9033   | 0.0744  | 0.9256   | 0.9141  | 0.1190   | 0.0000    | 0.0155 | 0.0546     | 0.7160        |
-| `kev_fitted_para_aug_s2026`     | rate_100pct | global_split          | 0.5357   | 0.4032  | 0.5968   | 1.0000  | 0.0000   | 0.0000    | 0.0873 | 0.1366     | 0.3611        |
-| `kev_fitted_para_aug_s2026`     | rate_100pct | length_mcp_2505_05084 | 0.5589   | 0.3707  | 0.6293   | 1.0000  | 0.0000   | 0.0000    | 0.0879 | 0.1366     | 0.3564        |
-| `kev_fitted_para_aug_s2026`     | rate_100pct | ss_mcp_h3a            | 0.5357   | 0.4032  | 0.5968   | 1.0000  | 0.0000   | 0.0000    | 0.0873 | 0.1366     | 0.3611        |
-| `kev_fitted_para_aug_s2026`     | rate_100pct | ps_wcp_h3b            | 0.6900   | 0.1746  | 0.8254   | 0.1679  | 0.5688   | 0.0000    | 0.0873 | 0.1366     | 0.3611        |
-| `kev_fitted_para_aug_s2026`     | rate_100pct | ss_wcp_full           | 0.6900   | 0.1746  | 0.8254   | 0.1679  | 0.5688   | 0.0000    | 0.0873 | 0.1366     | 0.3611        |
-| `kev_fitted_para_aug_s2026`     | rate_30pct  | global_split          | 0.7982   | 0.1767  | 0.8233   | 1.0000  | 0.0000   | 0.0000    | 0.0145 | 0.0549     | 0.7365        |
-| `kev_fitted_para_aug_s2026`     | rate_30pct  | length_mcp_2505_05084 | 0.8016   | 0.1738  | 0.8337   | 1.0000  | 0.0000   | 0.0038    | 0.0149 | 0.0549     | 0.7292        |
-| `kev_fitted_para_aug_s2026`     | rate_30pct  | ss_mcp_h3a            | 0.7982   | 0.1767  | 0.8233   | 1.0000  | 0.0000   | 0.0000    | 0.0145 | 0.0549     | 0.7365        |
-| `kev_fitted_para_aug_s2026`     | rate_30pct  | ps_wcp_h3b            | 0.8285   | 0.1381  | 0.8619   | 0.8252  | 0.1711   | 0.0000    | 0.0145 | 0.0549     | 0.7365        |
-| `kev_fitted_para_aug_s2026`     | rate_30pct  | ss_wcp_full           | 0.8285   | 0.1381  | 0.8619   | 0.8252  | 0.1711   | 0.0000    | 0.0145 | 0.0549     | 0.7365        |
-| `kev_fitted_para_aug_s2026`     | rate_10pct  | global_split          | 0.8735   | 0.1119  | 0.8881   | 1.0000  | 0.0000   | 0.0000    | 0.0058 | 0.0286     | 0.7973        |
-| `kev_fitted_para_aug_s2026`     | rate_10pct  | length_mcp_2505_05084 | 0.8734   | 0.1148  | 0.8936   | 1.0000  | 0.0000   | 0.0042    | 0.0061 | 0.0286     | 0.7887        |
-| `kev_fitted_para_aug_s2026`     | rate_10pct  | ss_mcp_h3a            | 0.8735   | 0.1119  | 0.8881   | 1.0000  | 0.0000   | 0.0000    | 0.0058 | 0.0286     | 0.7973        |
-| `kev_fitted_para_aug_s2026`     | rate_10pct  | ps_wcp_h3b            | 0.8774   | 0.1075  | 0.8925   | 0.9332  | 0.1056   | 0.0000    | 0.0058 | 0.0286     | 0.7973        |
-| `kev_fitted_para_aug_s2026`     | rate_10pct  | ss_wcp_full           | 0.8774   | 0.1075  | 0.8925   | 0.9332  | 0.1056   | 0.0000    | 0.0058 | 0.0286     | 0.7973        |
-| `kev_fitted_para_aug_s42`       | rate_100pct | global_split          | 0.4654   | 0.4611  | 0.5389   | 1.0000  | 0.0000   | 0.0000    | 0.1151 | 0.1180     | 0.0246        |
-| `kev_fitted_para_aug_s42`       | rate_100pct | length_mcp_2505_05084 | 0.4743   | 0.4525  | 0.5475   | 1.0000  | 0.0000   | 0.0000    | 0.1160 | 0.1180     | 0.0165        |
-| `kev_fitted_para_aug_s42`       | rate_100pct | ss_mcp_h3a            | 0.4654   | 0.4611  | 0.5389   | 1.0000  | 0.0000   | 0.0000    | 0.1151 | 0.1180     | 0.0246        |
-| `kev_fitted_para_aug_s42`       | rate_100pct | ps_wcp_h3b            | 0.6971   | 0.1529  | 0.8471   | 0.1486  | 0.5830   | 0.0000    | 0.1151 | 0.1180     | 0.0246        |
-| `kev_fitted_para_aug_s42`       | rate_100pct | ss_wcp_full           | 0.6971   | 0.1529  | 0.8471   | 0.1486  | 0.5830   | 0.0000    | 0.1151 | 0.1180     | 0.0246        |
-| `kev_fitted_para_aug_s42`       | rate_30pct  | global_split          | 0.7840   | 0.1911  | 0.8089   | 1.0000  | 0.0000   | 0.0000    | 0.0180 | 0.0352     | 0.4888        |
-| `kev_fitted_para_aug_s42`       | rate_30pct  | length_mcp_2505_05084 | 0.7875   | 0.1909  | 0.8166   | 1.0000  | 0.0000   | 0.0038    | 0.0181 | 0.0352     | 0.4840        |
-| `kev_fitted_para_aug_s42`       | rate_30pct  | ss_mcp_h3a            | 0.7840   | 0.1911  | 0.8089   | 1.0000  | 0.0000   | 0.0000    | 0.0180 | 0.0352     | 0.4888        |
-| `kev_fitted_para_aug_s42`       | rate_30pct  | ps_wcp_h3b            | 0.8183   | 0.1508  | 0.8492   | 0.7881  | 0.1840   | 0.0000    | 0.0180 | 0.0352     | 0.4888        |
-| `kev_fitted_para_aug_s42`       | rate_30pct  | ss_wcp_full           | 0.8183   | 0.1508  | 0.8492   | 0.7881  | 0.1840   | 0.0000    | 0.0180 | 0.0352     | 0.4888        |
-| `kev_fitted_para_aug_s42`       | rate_10pct  | global_split          | 0.8719   | 0.1176  | 0.8824   | 1.0000  | 0.0000   | 0.0000    | 0.0060 | 0.0183     | 0.6711        |
-| `kev_fitted_para_aug_s42`       | rate_10pct  | length_mcp_2505_05084 | 0.8728   | 0.1203  | 0.8881   | 1.0000  | 0.0000   | 0.0042    | 0.0061 | 0.0183     | 0.6653        |
-| `kev_fitted_para_aug_s42`       | rate_10pct  | ss_mcp_h3a            | 0.8719   | 0.1176  | 0.8824   | 1.0000  | 0.0000   | 0.0000    | 0.0060 | 0.0183     | 0.6711        |
-| `kev_fitted_para_aug_s42`       | rate_10pct  | ps_wcp_h3b            | 0.8790   | 0.1100  | 0.8900   | 0.9191  | 0.1149   | 0.0000    | 0.0060 | 0.0183     | 0.6711        |
-| `kev_fitted_para_aug_s42`       | rate_10pct  | ss_wcp_full           | 0.8790   | 0.1100  | 0.8900   | 0.9191  | 0.1149   | 0.0000    | 0.0060 | 0.0183     | 0.6711        |
-| `mbert_large_clean_fit_s1337`   | rate_100pct | global_split          | 0.5289   | 0.3039  | 0.6961   | 1.0000  | 0.0000   | 0.0000    | 0.1754 | 0.2552     | 0.3127        |
-| `mbert_large_clean_fit_s1337`   | rate_100pct | length_mcp_2505_05084 | 0.5321   | 0.3021  | 0.6979   | 1.0000  | 0.0000   | 0.0000    | 0.1751 | 0.2552     | 0.3136        |
-| `mbert_large_clean_fit_s1337`   | rate_100pct | ss_mcp_h3a            | 0.5289   | 0.3039  | 0.6961   | 1.0000  | 0.0000   | 0.0000    | 0.1754 | 0.2552     | 0.3127        |
-| `mbert_large_clean_fit_s1337`   | rate_100pct | ps_wcp_h3b            | 0.6486   | 0.1029  | 0.8971   | 0.1502  | 0.6059   | 0.0000    | 0.1754 | 0.2552     | 0.3127        |
-| `mbert_large_clean_fit_s1337`   | rate_100pct | ss_wcp_full           | 0.6486   | 0.1029  | 0.8971   | 0.1502  | 0.6059   | 0.0000    | 0.1754 | 0.2552     | 0.3127        |
-| `mbert_large_clean_fit_s1337`   | rate_30pct  | global_split          | 0.7989   | 0.1464  | 0.8536   | 1.0000  | 0.0000   | 0.0000    | 0.0293 | 0.0798     | 0.6334        |
-| `mbert_large_clean_fit_s1337`   | rate_30pct  | length_mcp_2505_05084 | 0.7965   | 0.1530  | 0.8545   | 1.0000  | 0.0000   | 0.0038    | 0.0293 | 0.0798     | 0.6328        |
-| `mbert_large_clean_fit_s1337`   | rate_30pct  | ss_mcp_h3a            | 0.7989   | 0.1464  | 0.8536   | 1.0000  | 0.0000   | 0.0000    | 0.0293 | 0.0798     | 0.6334        |
-| `mbert_large_clean_fit_s1337`   | rate_30pct  | ps_wcp_h3b            | 0.8271   | 0.1106  | 0.8894   | 0.8130  | 0.1766   | 0.0000    | 0.0293 | 0.0798     | 0.6334        |
-| `mbert_large_clean_fit_s1337`   | rate_30pct  | ss_wcp_full           | 0.8271   | 0.1106  | 0.8894   | 0.8130  | 0.1766   | 0.0000    | 0.0293 | 0.0798     | 0.6334        |
-| `mbert_large_clean_fit_s1337`   | rate_10pct  | global_split          | 0.8760   | 0.1015  | 0.8985   | 1.0000  | 0.0000   | 0.0000    | 0.0097 | 0.0315     | 0.6921        |
-| `mbert_large_clean_fit_s1337`   | rate_10pct  | length_mcp_2505_05084 | 0.8712   | 0.1112  | 0.8972   | 1.0000  | 0.0000   | 0.0042    | 0.0097 | 0.0315     | 0.6914        |
-| `mbert_large_clean_fit_s1337`   | rate_10pct  | ss_mcp_h3a            | 0.8760   | 0.1015  | 0.8985   | 1.0000  | 0.0000   | 0.0000    | 0.0097 | 0.0315     | 0.6921        |
-| `mbert_large_clean_fit_s1337`   | rate_10pct  | ps_wcp_h3b            | 0.8828   | 0.0942  | 0.9058   | 0.9197  | 0.1131   | 0.0000    | 0.0097 | 0.0315     | 0.6921        |
-| `mbert_large_clean_fit_s1337`   | rate_10pct  | ss_wcp_full           | 0.8828   | 0.0942  | 0.9058   | 0.9197  | 0.1131   | 0.0000    | 0.0097 | 0.0315     | 0.6921        |
-| `mbert_large_clean_fit_s2026`   | rate_100pct | global_split          | 0.5336   | 0.2964  | 0.7036   | 1.0000  | 0.0000   | 0.0000    | 0.1832 | 0.1855     | 0.0126        |
-| `mbert_large_clean_fit_s2026`   | rate_100pct | length_mcp_2505_05084 | 0.5318   | 0.2982  | 0.7018   | 1.0000  | 0.0000   | 0.0000    | 0.1830 | 0.1855     | 0.0138        |
-| `mbert_large_clean_fit_s2026`   | rate_100pct | ss_mcp_h3a            | 0.5336   | 0.2964  | 0.7036   | 1.0000  | 0.0000   | 0.0000    | 0.1832 | 0.1855     | 0.0126        |
-| `mbert_large_clean_fit_s2026`   | rate_100pct | ps_wcp_h3b            | 0.5950   | 0.1896  | 0.8104   | 0.1388  | 0.6383   | 0.0000    | 0.1832 | 0.1855     | 0.0126        |
-| `mbert_large_clean_fit_s2026`   | rate_100pct | ss_wcp_full           | 0.5950   | 0.1896  | 0.8104   | 0.1388  | 0.6383   | 0.0000    | 0.1832 | 0.1855     | 0.0126        |
-| `mbert_large_clean_fit_s2026`   | rate_30pct  | global_split          | 0.8031   | 0.1449  | 0.8551   | 1.0000  | 0.0000   | 0.0000    | 0.0317 | 0.0626     | 0.4934        |
-| `mbert_large_clean_fit_s2026`   | rate_30pct  | length_mcp_2505_05084 | 0.7981   | 0.1542  | 0.8533   | 1.0000  | 0.0000   | 0.0038    | 0.0314 | 0.0626     | 0.4977        |
-| `mbert_large_clean_fit_s2026`   | rate_30pct  | ss_mcp_h3a            | 0.8031   | 0.1449  | 0.8551   | 1.0000  | 0.0000   | 0.0000    | 0.0317 | 0.0626     | 0.4934        |
-| `mbert_large_clean_fit_s2026`   | rate_30pct  | ps_wcp_h3b            | 0.8143   | 0.1299  | 0.8701   | 0.8008  | 0.1813   | 0.0000    | 0.0317 | 0.0626     | 0.4934        |
-| `mbert_large_clean_fit_s2026`   | rate_30pct  | ss_wcp_full           | 0.8143   | 0.1299  | 0.8701   | 0.8008  | 0.1813   | 0.0000    | 0.0317 | 0.0626     | 0.4934        |
-| `mbert_large_clean_fit_s2026`   | rate_10pct  | global_split          | 0.8785   | 0.1034  | 0.8966   | 1.0000  | 0.0000   | 0.0000    | 0.0096 | 0.0262     | 0.6354        |
-| `mbert_large_clean_fit_s2026`   | rate_10pct  | length_mcp_2505_05084 | 0.8717   | 0.1151  | 0.8933   | 1.0000  | 0.0000   | 0.0042    | 0.0093 | 0.0262     | 0.6433        |
-| `mbert_large_clean_fit_s2026`   | rate_10pct  | ss_mcp_h3a            | 0.8785   | 0.1034  | 0.8966   | 1.0000  | 0.0000   | 0.0000    | 0.0096 | 0.0262     | 0.6354        |
-| `mbert_large_clean_fit_s2026`   | rate_10pct  | ps_wcp_h3b            | 0.8791   | 0.1026  | 0.8974   | 0.9186  | 0.1147   | 0.0000    | 0.0096 | 0.0262     | 0.6354        |
-| `mbert_large_clean_fit_s2026`   | rate_10pct  | ss_wcp_full           | 0.8791   | 0.1026  | 0.8974   | 0.9186  | 0.1147   | 0.0000    | 0.0096 | 0.0262     | 0.6354        |
-| `mbert_large_clean_fit_s42`     | rate_100pct | global_split          | 0.4957   | 0.3125  | 0.6875   | 1.0000  | 0.0000   | 0.0000    | 0.1901 | 0.2337     | 0.1864        |
-| `mbert_large_clean_fit_s42`     | rate_100pct | length_mcp_2505_05084 | 0.5050   | 0.3079  | 0.6921   | 1.0000  | 0.0000   | 0.0000    | 0.1897 | 0.2337     | 0.1881        |
-| `mbert_large_clean_fit_s42`     | rate_100pct | ss_mcp_h3a            | 0.4957   | 0.3125  | 0.6875   | 1.0000  | 0.0000   | 0.0000    | 0.1901 | 0.2337     | 0.1864        |
-| `mbert_large_clean_fit_s42`     | rate_100pct | ps_wcp_h3b            | 0.5939   | 0.1611  | 0.8389   | 0.1449  | 0.6115   | 0.0000    | 0.1901 | 0.2337     | 0.1864        |
-| `mbert_large_clean_fit_s42`     | rate_100pct | ss_wcp_full           | 0.5939   | 0.1611  | 0.8389   | 0.1449  | 0.6115   | 0.0000    | 0.1901 | 0.2337     | 0.1864        |
-| `mbert_large_clean_fit_s42`     | rate_30pct  | global_split          | 0.7889   | 0.1523  | 0.8477   | 1.0000  | 0.0000   | 0.0000    | 0.0321 | 0.0717     | 0.5523        |
-| `mbert_large_clean_fit_s42`     | rate_30pct  | length_mcp_2505_05084 | 0.7895   | 0.1569  | 0.8506   | 1.0000  | 0.0000   | 0.0038    | 0.0320 | 0.0717     | 0.5529        |
-| `mbert_large_clean_fit_s42`     | rate_30pct  | ss_mcp_h3a            | 0.7889   | 0.1523  | 0.8477   | 1.0000  | 0.0000   | 0.0000    | 0.0321 | 0.0717     | 0.5523        |
-| `mbert_large_clean_fit_s42`     | rate_30pct  | ps_wcp_h3b            | 0.8025   | 0.1368  | 0.8632   | 0.8197  | 0.1812   | 0.0000    | 0.0321 | 0.0717     | 0.5523        |
-| `mbert_large_clean_fit_s42`     | rate_30pct  | ss_wcp_full           | 0.8025   | 0.1368  | 0.8632   | 0.8197  | 0.1812   | 0.0000    | 0.0321 | 0.0717     | 0.5523        |
-| `mbert_large_clean_fit_s42`     | rate_10pct  | global_split          | 0.8701   | 0.1088  | 0.8912   | 1.0000  | 0.0000   | 0.0000    | 0.0097 | 0.0258     | 0.6220        |
-| `mbert_large_clean_fit_s42`     | rate_10pct  | length_mcp_2505_05084 | 0.8678   | 0.1157  | 0.8927   | 1.0000  | 0.0000   | 0.0042    | 0.0097 | 0.0258     | 0.6229        |
-| `mbert_large_clean_fit_s42`     | rate_10pct  | ss_mcp_h3a            | 0.8701   | 0.1088  | 0.8912   | 1.0000  | 0.0000   | 0.0000    | 0.0097 | 0.0258     | 0.6220        |
-| `mbert_large_clean_fit_s42`     | rate_10pct  | ps_wcp_h3b            | 0.8696   | 0.1092  | 0.8908   | 0.9241  | 0.1132   | 0.0000    | 0.0097 | 0.0258     | 0.6220        |
-| `mbert_large_clean_fit_s42`     | rate_10pct  | ss_wcp_full           | 0.8696   | 0.1092  | 0.8908   | 0.9241  | 0.1132   | 0.0000    | 0.0097 | 0.0258     | 0.6220        |
-| `mbert_large_para_aug_s1337`    | rate_100pct | global_split          | 0.4768   | 0.4975  | 0.5025   | 1.0000  | 0.0000   | 0.0000    | 0.0623 | 0.1193     | 0.4776        |
-| `mbert_large_para_aug_s1337`    | rate_100pct | length_mcp_2505_05084 | 0.4925   | 0.4793  | 0.5207   | 1.0000  | 0.0000   | 0.0000    | 0.0626 | 0.1193     | 0.4756        |
-| `mbert_large_para_aug_s1337`    | rate_100pct | ss_mcp_h3a            | 0.4768   | 0.4975  | 0.5025   | 1.0000  | 0.0000   | 0.0000    | 0.0623 | 0.1193     | 0.4776        |
-| `mbert_large_para_aug_s1337`    | rate_100pct | ps_wcp_h3b            | 0.7129   | 0.2150  | 0.7850   | 0.1167  | 0.6420   | 0.0000    | 0.0623 | 0.1193     | 0.4776        |
-| `mbert_large_para_aug_s1337`    | rate_100pct | ss_wcp_full           | 0.7129   | 0.2150  | 0.7850   | 0.1167  | 0.6420   | 0.0000    | 0.0623 | 0.1193     | 0.4776        |
-| `mbert_large_para_aug_s1337`    | rate_30pct  | global_split          | 0.7791   | 0.2117  | 0.7883   | 1.0000  | 0.0000   | 0.0000    | 0.0082 | 0.0374     | 0.7808        |
-| `mbert_large_para_aug_s1337`    | rate_30pct  | length_mcp_2505_05084 | 0.7829   | 0.2112  | 0.7963   | 1.0000  | 0.0000   | 0.0038    | 0.0082 | 0.0374     | 0.7809        |
-| `mbert_large_para_aug_s1337`    | rate_30pct  | ss_mcp_h3a            | 0.7791   | 0.2117  | 0.7883   | 1.0000  | 0.0000   | 0.0000    | 0.0082 | 0.0374     | 0.7808        |
-| `mbert_large_para_aug_s1337`    | rate_30pct  | ps_wcp_h3b            | 0.8079   | 0.1803  | 0.8197   | 0.7931  | 0.1886   | 0.0000    | 0.0082 | 0.0374     | 0.7808        |
-| `mbert_large_para_aug_s1337`    | rate_30pct  | ss_wcp_full           | 0.8079   | 0.1803  | 0.8197   | 0.7931  | 0.1886   | 0.0000    | 0.0082 | 0.0374     | 0.7808        |
-| `mbert_large_para_aug_s1337`    | rate_10pct  | global_split          | 0.8631   | 0.1324  | 0.8676   | 1.0000  | 0.0000   | 0.0000    | 0.0026 | 0.0176     | 0.8540        |
-| `mbert_large_para_aug_s1337`    | rate_10pct  | length_mcp_2505_05084 | 0.8655   | 0.1339  | 0.8745   | 1.0000  | 0.0000   | 0.0042    | 0.0026 | 0.0176     | 0.8539        |
-| `mbert_large_para_aug_s1337`    | rate_10pct  | ss_mcp_h3a            | 0.8631   | 0.1324  | 0.8676   | 1.0000  | 0.0000   | 0.0000    | 0.0026 | 0.0176     | 0.8540        |
-| `mbert_large_para_aug_s1337`    | rate_10pct  | ps_wcp_h3b            | 0.8650   | 0.1305  | 0.8695   | 0.9160  | 0.1163   | 0.0000    | 0.0026 | 0.0176     | 0.8540        |
-| `mbert_large_para_aug_s1337`    | rate_10pct  | ss_wcp_full           | 0.8650   | 0.1305  | 0.8695   | 0.9160  | 0.1163   | 0.0000    | 0.0026 | 0.0176     | 0.8540        |
-| `mbert_large_para_aug_s2026`    | rate_100pct | global_split          | 0.4564   | 0.5079  | 0.4921   | 1.0000  | 0.0000   | 0.0000    | 0.0730 | 0.1310     | 0.4425        |
-| `mbert_large_para_aug_s2026`    | rate_100pct | length_mcp_2505_05084 | 0.4707   | 0.4946  | 0.5054   | 1.0000  | 0.0000   | 0.0000    | 0.0728 | 0.1310     | 0.4443        |
-| `mbert_large_para_aug_s2026`    | rate_100pct | ss_mcp_h3a            | 0.4564   | 0.5079  | 0.4921   | 1.0000  | 0.0000   | 0.0000    | 0.0730 | 0.1310     | 0.4425        |
-| `mbert_large_para_aug_s2026`    | rate_100pct | ps_wcp_h3b            | 0.6336   | 0.2875  | 0.7125   | 0.1125  | 0.6360   | 0.0000    | 0.0730 | 0.1310     | 0.4425        |
-| `mbert_large_para_aug_s2026`    | rate_100pct | ss_wcp_full           | 0.6336   | 0.2875  | 0.7125   | 0.1125  | 0.6360   | 0.0000    | 0.0730 | 0.1310     | 0.4425        |
-| `mbert_large_para_aug_s2026`    | rate_30pct  | global_split          | 0.7721   | 0.2161  | 0.7839   | 1.0000  | 0.0000   | 0.0000    | 0.0097 | 0.0432     | 0.7758        |
-| `mbert_large_para_aug_s2026`    | rate_30pct  | length_mcp_2505_05084 | 0.7780   | 0.2144  | 0.7931   | 1.0000  | 0.0000   | 0.0038    | 0.0097 | 0.0432     | 0.7767        |
-| `mbert_large_para_aug_s2026`    | rate_30pct  | ss_mcp_h3a            | 0.7721   | 0.2161  | 0.7839   | 1.0000  | 0.0000   | 0.0000    | 0.0097 | 0.0432     | 0.7758        |
-| `mbert_large_para_aug_s2026`    | rate_30pct  | ps_wcp_h3b            | 0.8112   | 0.1724  | 0.8276   | 0.7665  | 0.1981   | 0.0000    | 0.0097 | 0.0432     | 0.7758        |
-| `mbert_large_para_aug_s2026`    | rate_30pct  | ss_wcp_full           | 0.8112   | 0.1724  | 0.8276   | 0.7665  | 0.1981   | 0.0000    | 0.0097 | 0.0432     | 0.7758        |
-| `mbert_large_para_aug_s2026`    | rate_10pct  | global_split          | 0.8592   | 0.1357  | 0.8643   | 1.0000  | 0.0000   | 0.0000    | 0.0028 | 0.0214     | 0.8699        |
-| `mbert_large_para_aug_s2026`    | rate_10pct  | length_mcp_2505_05084 | 0.8626   | 0.1367  | 0.8717   | 1.0000  | 0.0000   | 0.0042    | 0.0028 | 0.0214     | 0.8698        |
-| `mbert_large_para_aug_s2026`    | rate_10pct  | ss_mcp_h3a            | 0.8592   | 0.1357  | 0.8643   | 1.0000  | 0.0000   | 0.0000    | 0.0028 | 0.0214     | 0.8699        |
-| `mbert_large_para_aug_s2026`    | rate_10pct  | ps_wcp_h3b            | 0.8679   | 0.1265  | 0.8735   | 0.8992  | 0.1261   | 0.0000    | 0.0028 | 0.0214     | 0.8699        |
-| `mbert_large_para_aug_s2026`    | rate_10pct  | ss_wcp_full           | 0.8679   | 0.1265  | 0.8735   | 0.8992  | 0.1261   | 0.0000    | 0.0028 | 0.0214     | 0.8699        |
-| `mbert_large_para_aug_s42`      | rate_100pct | global_split          | 0.4371   | 0.5261  | 0.4739   | 1.0000  | 0.0000   | 0.0000    | 0.0807 | 0.1357     | 0.4057        |
-| `mbert_large_para_aug_s42`      | rate_100pct | length_mcp_2505_05084 | 0.4550   | 0.5118  | 0.4882   | 1.0000  | 0.0000   | 0.0000    | 0.0793 | 0.1357     | 0.4157        |
-| `mbert_large_para_aug_s42`      | rate_100pct | ss_mcp_h3a            | 0.4371   | 0.5261  | 0.4739   | 1.0000  | 0.0000   | 0.0000    | 0.0807 | 0.1357     | 0.4057        |
-| `mbert_large_para_aug_s42`      | rate_100pct | ps_wcp_h3b            | 0.6246   | 0.2936  | 0.7064   | 0.1139  | 0.6409   | 0.0000    | 0.0807 | 0.1357     | 0.4057        |
-| `mbert_large_para_aug_s42`      | rate_100pct | ss_wcp_full           | 0.6246   | 0.2936  | 0.7064   | 0.1139  | 0.6409   | 0.0000    | 0.0807 | 0.1357     | 0.4057        |
-| `mbert_large_para_aug_s42`      | rate_30pct  | global_split          | 0.7692   | 0.2191  | 0.7809   | 1.0000  | 0.0000   | 0.0000    | 0.0097 | 0.0357     | 0.7268        |
-| `mbert_large_para_aug_s42`      | rate_30pct  | length_mcp_2505_05084 | 0.7748   | 0.2185  | 0.7890   | 1.0000  | 0.0000   | 0.0038    | 0.0096 | 0.0357     | 0.7321        |
-| `mbert_large_para_aug_s42`      | rate_30pct  | ss_mcp_h3a            | 0.7692   | 0.2191  | 0.7809   | 1.0000  | 0.0000   | 0.0000    | 0.0097 | 0.0357     | 0.7268        |
-| `mbert_large_para_aug_s42`      | rate_30pct  | ps_wcp_h3b            | 0.7970   | 0.1886  | 0.8114   | 0.7621  | 0.2049   | 0.0000    | 0.0097 | 0.0357     | 0.7268        |
-| `mbert_large_para_aug_s42`      | rate_30pct  | ss_wcp_full           | 0.7970   | 0.1886  | 0.8114   | 0.7621  | 0.2049   | 0.0000    | 0.0097 | 0.0357     | 0.7268        |
-| `mbert_large_para_aug_s42`      | rate_10pct  | global_split          | 0.8649   | 0.1306  | 0.8694   | 1.0000  | 0.0000   | 0.0000    | 0.0024 | 0.0144     | 0.8313        |
-| `mbert_large_para_aug_s42`      | rate_10pct  | length_mcp_2505_05084 | 0.8658   | 0.1343  | 0.8741   | 1.0000  | 0.0000   | 0.0042    | 0.0023 | 0.0144     | 0.8365        |
-| `mbert_large_para_aug_s42`      | rate_10pct  | ss_mcp_h3a            | 0.8649   | 0.1306  | 0.8694   | 1.0000  | 0.0000   | 0.0000    | 0.0024 | 0.0144     | 0.8313        |
-| `mbert_large_para_aug_s42`      | rate_10pct  | ps_wcp_h3b            | 0.8685   | 0.1267  | 0.8733   | 0.8970  | 0.1328   | 0.0000    | 0.0024 | 0.0144     | 0.8313        |
-| `mbert_large_para_aug_s42`      | rate_10pct  | ss_wcp_full           | 0.8685   | 0.1267  | 0.8733   | 0.8970  | 0.1328   | 0.0000    | 0.0024 | 0.0144     | 0.8313        |
-| `zs_surprisal`                  | rate_100pct | global_split          | 0.8375   | 0.5161  | 1.5161   | 1.0000  | 0.0000   | 0.0000    | 0.3578 | 0.3409     | -0.0495       |
-| `zs_surprisal`                  | rate_100pct | length_mcp_2505_05084 | 0.8386   | 0.5089  | 1.5068   | 1.0000  | 0.0000   | 0.0000    | 0.3564 | 0.3409     | -0.0453       |
-| `zs_surprisal`                  | rate_100pct | ss_mcp_h3a            | 0.8375   | 0.5161  | 1.5161   | 1.0000  | 0.0000   | 0.0000    | 0.3578 | 0.3409     | -0.0495       |
-| `zs_surprisal`                  | rate_100pct | ps_wcp_h3b            | 0.8804   | 0.6368  | 1.6368   | 0.3369  | 0.4308   | 0.0000    | 0.3578 | 0.3409     | -0.0495       |
-| `zs_surprisal`                  | rate_100pct | ss_wcp_full           | 0.8804   | 0.6368  | 1.6368   | 0.3369  | 0.4308   | 0.0000    | 0.3578 | 0.3409     | -0.0495       |
-| `zs_surprisal`                  | rate_30pct  | global_split          | 0.8745   | 0.4832  | 1.4832   | 1.0000  | 0.0000   | 0.0000    | 0.2426 | 0.2938     | 0.1744        |
-| `zs_surprisal`                  | rate_30pct  | length_mcp_2505_05084 | 0.8761   | 0.4867  | 1.4837   | 1.0000  | 0.0000   | 0.0038    | 0.2425 | 0.2938     | 0.1745        |
-| `zs_surprisal`                  | rate_30pct  | ss_mcp_h3a            | 0.8745   | 0.4832  | 1.4832   | 1.0000  | 0.0000   | 0.0000    | 0.2426 | 0.2938     | 0.1744        |
-| `zs_surprisal`                  | rate_30pct  | ps_wcp_h3b            | 0.8781   | 0.4941  | 1.4941   | 0.9109  | 0.1117   | 0.0000    | 0.2426 | 0.2938     | 0.1744        |
-| `zs_surprisal`                  | rate_30pct  | ss_wcp_full           | 0.8781   | 0.4941  | 1.4941   | 0.9109  | 0.1117   | 0.0000    | 0.2426 | 0.2938     | 0.1744        |
-| `zs_surprisal`                  | rate_10pct  | global_split          | 0.8864   | 0.4726  | 1.4726   | 1.0000  | 0.0000   | 0.0000    | 0.2129 | 0.2782     | 0.2347        |
-| `zs_surprisal`                  | rate_10pct  | length_mcp_2505_05084 | 0.8881   | 0.4777  | 1.4749   | 1.0000  | 0.0000   | 0.0042    | 0.2130 | 0.2782     | 0.2342        |
-| `zs_surprisal`                  | rate_10pct  | ss_mcp_h3a            | 0.8864   | 0.4726  | 1.4726   | 1.0000  | 0.0000   | 0.0000    | 0.2129 | 0.2782     | 0.2347        |
-| `zs_surprisal`                  | rate_10pct  | ps_wcp_h3b            | 0.8843   | 0.4678  | 1.4678   | 0.9600  | 0.0732   | 0.0000    | 0.2129 | 0.2782     | 0.2347        |
-| `zs_surprisal`                  | rate_10pct  | ss_wcp_full           | 0.8843   | 0.4678  | 1.4678   | 0.9600  | 0.0732   | 0.0000    | 0.2129 | 0.2782     | 0.2347        |
+| Run ID                          | Stream      | Variant               | Coverage | Abstain | Set Size | n_eff/n | Weight TV Diag | Unbounded | AURC   | Mahal AURC | Rel AURC Gain |
+| ------------------------------- | ----------- | --------------------- | -------- | ------- | -------- | ------- | -------------- | --------- | ------ | ---------- | ------------- |
+| `deberta_large_clean_fit_s1337` | rate_100pct | global_split          | 0.5529   | 0.0564  | 0.9436   | 1.0000  | 0.0000         | 0.0000    | 0.4785 | 0.5026     | 0.0481        |
+| `deberta_large_clean_fit_s1337` | rate_100pct | length_mcp_2505_05084 | 0.5629   | 0.0532  | 0.9639   | 1.0000  | 0.0000         | 0.0000    | 0.4784 | 0.5026     | 0.0482        |
+| `deberta_large_clean_fit_s1337` | rate_100pct | ss_mcp_h3a            | 0.5529   | 0.0564  | 0.9436   | 1.0000  | 0.0000         | 0.0000    | 0.4785 | 0.5026     | 0.0481        |
+| `deberta_large_clean_fit_s1337` | rate_100pct | ps_wcp_h3b            | 0.6214   | 0.0789  | 1.0789   | 0.1538  | 0.6000         | 0.0000    | 0.4785 | 0.5026     | 0.0481        |
+| `deberta_large_clean_fit_s1337` | rate_100pct | ss_wcp_full           | 0.6214   | 0.0789  | 1.0789   | 0.1538  | 0.6000         | 0.0000    | 0.4785 | 0.5026     | 0.0481        |
+| `deberta_large_clean_fit_s1337` | rate_30pct  | global_split          | 0.7951   | 0.0469  | 0.9531   | 1.0000  | 0.0000         | 0.0000    | 0.3177 | 0.4344     | 0.2687        |
+| `deberta_large_clean_fit_s1337` | rate_30pct  | length_mcp_2505_05084 | 0.8023   | 0.0566  | 0.9724   | 1.0000  | 0.0000         | 0.0038    | 0.3175 | 0.4344     | 0.2692        |
+| `deberta_large_clean_fit_s1337` | rate_30pct  | ss_mcp_h3a            | 0.7951   | 0.0469  | 0.9531   | 1.0000  | 0.0000         | 0.0000    | 0.3177 | 0.4344     | 0.2687        |
+| `deberta_large_clean_fit_s1337` | rate_30pct  | ps_wcp_h3b            | 0.8080   | 0.0230  | 0.9770   | 0.8101  | 0.1717         | 0.0000    | 0.3177 | 0.4344     | 0.2687        |
+| `deberta_large_clean_fit_s1337` | rate_30pct  | ss_wcp_full           | 0.8080   | 0.0230  | 0.9770   | 0.8101  | 0.1717         | 0.0000    | 0.3177 | 0.4344     | 0.2687        |
+| `deberta_large_clean_fit_s1337` | rate_10pct  | global_split          | 0.8669   | 0.0417  | 0.9583   | 1.0000  | 0.0000         | 0.0000    | 0.2836 | 0.4209     | 0.3264        |
+| `deberta_large_clean_fit_s1337` | rate_10pct  | length_mcp_2505_05084 | 0.8724   | 0.0555  | 0.9756   | 1.0000  | 0.0000         | 0.0042    | 0.2834 | 0.4209     | 0.3267        |
+| `deberta_large_clean_fit_s1337` | rate_10pct  | ss_mcp_h3a            | 0.8669   | 0.0417  | 0.9583   | 1.0000  | 0.0000         | 0.0000    | 0.2836 | 0.4209     | 0.3264        |
+| `deberta_large_clean_fit_s1337` | rate_10pct  | ps_wcp_h3b            | 0.8698   | 0.0359  | 0.9641   | 0.9372  | 0.0984         | 0.0000    | 0.2836 | 0.4209     | 0.3264        |
+| `deberta_large_clean_fit_s1337` | rate_10pct  | ss_wcp_full           | 0.8698   | 0.0359  | 0.9641   | 0.9372  | 0.0984         | 0.0000    | 0.2836 | 0.4209     | 0.3264        |
+| `deberta_large_clean_fit_s2026` | rate_100pct | global_split          | 0.5421   | 0.0596  | 0.9404   | 1.0000  | 0.0000         | 0.0000    | 0.4475 | 0.3762     | -0.1894       |
+| `deberta_large_clean_fit_s2026` | rate_100pct | length_mcp_2505_05084 | 0.5450   | 0.0521  | 0.9550   | 1.0000  | 0.0000         | 0.0000    | 0.4473 | 0.3762     | -0.1888       |
+| `deberta_large_clean_fit_s2026` | rate_100pct | ss_mcp_h3a            | 0.5421   | 0.0596  | 0.9404   | 1.0000  | 0.0000         | 0.0000    | 0.4475 | 0.3762     | -0.1894       |
+| `deberta_large_clean_fit_s2026` | rate_100pct | ps_wcp_h3b            | 0.5804   | 0.0189  | 1.0189   | 0.1495  | 0.6091         | 0.0000    | 0.4475 | 0.3762     | -0.1894       |
+| `deberta_large_clean_fit_s2026` | rate_100pct | ss_wcp_full           | 0.5804   | 0.0189  | 1.0189   | 0.1495  | 0.6091         | 0.0000    | 0.4475 | 0.3762     | -0.1894       |
+| `deberta_large_clean_fit_s2026` | rate_30pct  | global_split          | 0.7938   | 0.0500  | 0.9500   | 1.0000  | 0.0000         | 0.0000    | 0.2965 | 0.3430     | 0.1355        |
+| `deberta_large_clean_fit_s2026` | rate_30pct  | length_mcp_2505_05084 | 0.7981   | 0.0528  | 0.9690   | 1.0000  | 0.0000         | 0.0038    | 0.2964 | 0.3430     | 0.1359        |
+| `deberta_large_clean_fit_s2026` | rate_30pct  | ss_mcp_h3a            | 0.7938   | 0.0500  | 0.9500   | 1.0000  | 0.0000         | 0.0000    | 0.2965 | 0.3430     | 0.1355        |
+| `deberta_large_clean_fit_s2026` | rate_30pct  | ps_wcp_h3b            | 0.7989   | 0.0403  | 0.9597   | 0.8046  | 0.1817         | 0.0000    | 0.2965 | 0.3430     | 0.1355        |
+| `deberta_large_clean_fit_s2026` | rate_30pct  | ss_wcp_full           | 0.7989   | 0.0403  | 0.9597   | 0.8046  | 0.1817         | 0.0000    | 0.2965 | 0.3430     | 0.1355        |
+| `deberta_large_clean_fit_s2026` | rate_10pct  | global_split          | 0.8649   | 0.0477  | 0.9523   | 1.0000  | 0.0000         | 0.0000    | 0.2639 | 0.3383     | 0.2198        |
+| `deberta_large_clean_fit_s2026` | rate_10pct  | length_mcp_2505_05084 | 0.8699   | 0.0535  | 0.9710   | 1.0000  | 0.0000         | 0.0042    | 0.2640 | 0.3383     | 0.2196        |
+| `deberta_large_clean_fit_s2026` | rate_10pct  | ss_mcp_h3a            | 0.8649   | 0.0477  | 0.9523   | 1.0000  | 0.0000         | 0.0000    | 0.2639 | 0.3383     | 0.2198        |
+| `deberta_large_clean_fit_s2026` | rate_10pct  | ps_wcp_h3b            | 0.8667   | 0.0448  | 0.9552   | 0.9216  | 0.1136         | 0.0000    | 0.2639 | 0.3383     | 0.2198        |
+| `deberta_large_clean_fit_s2026` | rate_10pct  | ss_wcp_full           | 0.8667   | 0.0448  | 0.9552   | 0.9216  | 0.1136         | 0.0000    | 0.2639 | 0.3383     | 0.2198        |
+| `deberta_large_clean_fit_s42`   | rate_100pct | global_split          | 0.5493   | 0.0243  | 1.0243   | 1.0000  | 0.0000         | 0.0000    | 0.3266 | 0.3347     | 0.0243        |
+| `deberta_large_clean_fit_s42`   | rate_100pct | length_mcp_2505_05084 | 0.5646   | 0.0682  | 1.0318   | 1.0000  | 0.0000         | 0.0000    | 0.3267 | 0.3347     | 0.0238        |
+| `deberta_large_clean_fit_s42`   | rate_100pct | ss_mcp_h3a            | 0.5493   | 0.0243  | 1.0243   | 1.0000  | 0.0000         | 0.0000    | 0.3266 | 0.3347     | 0.0243        |
+| `deberta_large_clean_fit_s42`   | rate_100pct | ps_wcp_h3b            | 0.6800   | 0.2075  | 1.2075   | 0.1224  | 0.6367         | 0.0000    | 0.3266 | 0.3347     | 0.0243        |
+| `deberta_large_clean_fit_s42`   | rate_100pct | ss_wcp_full           | 0.6800   | 0.2075  | 1.2075   | 0.1224  | 0.6367         | 0.0000    | 0.3266 | 0.3347     | 0.0243        |
+| `deberta_large_clean_fit_s42`   | rate_30pct  | global_split          | 0.8002   | 0.0372  | 1.0372   | 1.0000  | 0.0000         | 0.0000    | 0.1835 | 0.1966     | 0.0666        |
+| `deberta_large_clean_fit_s42`   | rate_30pct  | length_mcp_2505_05084 | 0.8027   | 0.0999  | 1.0493   | 1.0000  | 0.0000         | 0.0038    | 0.1837 | 0.1966     | 0.0655        |
+| `deberta_large_clean_fit_s42`   | rate_30pct  | ss_mcp_h3a            | 0.8002   | 0.0372  | 1.0372   | 1.0000  | 0.0000         | 0.0000    | 0.1835 | 0.1966     | 0.0666        |
+| `deberta_large_clean_fit_s42`   | rate_30pct  | ps_wcp_h3b            | 0.8322   | 0.1109  | 1.1109   | 0.7783  | 0.1936         | 0.0000    | 0.1835 | 0.1966     | 0.0666        |
+| `deberta_large_clean_fit_s42`   | rate_30pct  | ss_wcp_full           | 0.8322   | 0.1109  | 1.1109   | 0.7783  | 0.1936         | 0.0000    | 0.1835 | 0.1966     | 0.0666        |
+| `deberta_large_clean_fit_s42`   | rate_10pct  | global_split          | 0.8705   | 0.0401  | 1.0401   | 1.0000  | 0.0000         | 0.0000    | 0.1560 | 0.1627     | 0.0410        |
+| `deberta_large_clean_fit_s42`   | rate_10pct  | length_mcp_2505_05084 | 0.8674   | 0.1088  | 1.0498   | 1.0000  | 0.0000         | 0.0042    | 0.1563 | 0.1627     | 0.0391        |
+| `deberta_large_clean_fit_s42`   | rate_10pct  | ss_mcp_h3a            | 0.8705   | 0.0401  | 1.0401   | 1.0000  | 0.0000         | 0.0000    | 0.1560 | 0.1627     | 0.0410        |
+| `deberta_large_clean_fit_s42`   | rate_10pct  | ps_wcp_h3b            | 0.8799   | 0.0631  | 1.0631   | 0.9145  | 0.1166         | 0.0000    | 0.1560 | 0.1627     | 0.0410        |
+| `deberta_large_clean_fit_s42`   | rate_10pct  | ss_wcp_full           | 0.8799   | 0.0631  | 1.0631   | 0.9145  | 0.1166         | 0.0000    | 0.1560 | 0.1627     | 0.0410        |
+| `deberta_large_para_aug_s42`    | rate_100pct | global_split          | 0.6679   | 0.0879  | 0.9121   | 1.0000  | 0.0000         | 0.0000    | 0.1897 | 0.1588     | -0.1951       |
+| `deberta_large_para_aug_s42`    | rate_100pct | length_mcp_2505_05084 | 0.6754   | 0.1000  | 0.9329   | 1.0000  | 0.0000         | 0.0000    | 0.1901 | 0.1588     | -0.1975       |
+| `deberta_large_para_aug_s42`    | rate_100pct | ss_mcp_h3a            | 0.6679   | 0.0879  | 0.9121   | 1.0000  | 0.0000         | 0.0000    | 0.1897 | 0.1588     | -0.1951       |
+| `deberta_large_para_aug_s42`    | rate_100pct | ps_wcp_h3b            | 0.7811   | 0.1418  | 1.1418   | 0.1581  | 0.6071         | 0.0000    | 0.1897 | 0.1588     | -0.1951       |
+| `deberta_large_para_aug_s42`    | rate_100pct | ss_wcp_full           | 0.7811   | 0.1418  | 1.1418   | 0.1581  | 0.6071         | 0.0000    | 0.1897 | 0.1588     | -0.1951       |
+| `deberta_large_para_aug_s42`    | rate_30pct  | global_split          | 0.8305   | 0.0600  | 0.9400   | 1.0000  | 0.0000         | 0.0000    | 0.0995 | 0.1009     | 0.0134        |
+| `deberta_large_para_aug_s42`    | rate_30pct  | length_mcp_2505_05084 | 0.8350   | 0.0733  | 0.9621   | 1.0000  | 0.0000         | 0.0038    | 0.0988 | 0.1009     | 0.0205        |
+| `deberta_large_para_aug_s42`    | rate_30pct  | ss_mcp_h3a            | 0.8305   | 0.0600  | 0.9400   | 1.0000  | 0.0000         | 0.0000    | 0.0995 | 0.1009     | 0.0134        |
+| `deberta_large_para_aug_s42`    | rate_30pct  | ps_wcp_h3b            | 0.8522   | 0.0235  | 0.9765   | 0.8152  | 0.1782         | 0.0000    | 0.0995 | 0.1009     | 0.0134        |
+| `deberta_large_para_aug_s42`    | rate_30pct  | ss_wcp_full           | 0.8522   | 0.0235  | 0.9765   | 0.8152  | 0.1782         | 0.0000    | 0.0995 | 0.1009     | 0.0134        |
+| `deberta_large_para_aug_s42`    | rate_10pct  | global_split          | 0.8772   | 0.0526  | 0.9474   | 1.0000  | 0.0000         | 0.0000    | 0.0817 | 0.0877     | 0.0677        |
+| `deberta_large_para_aug_s42`    | rate_10pct  | length_mcp_2505_05084 | 0.8800   | 0.0671  | 0.9672   | 1.0000  | 0.0000         | 0.0042    | 0.0810 | 0.0877     | 0.0758        |
+| `deberta_large_para_aug_s42`    | rate_10pct  | ss_mcp_h3a            | 0.8772   | 0.0526  | 0.9474   | 1.0000  | 0.0000         | 0.0000    | 0.0817 | 0.0877     | 0.0677        |
+| `deberta_large_para_aug_s42`    | rate_10pct  | ps_wcp_h3b            | 0.8881   | 0.0359  | 0.9641   | 0.9216  | 0.1112         | 0.0000    | 0.0817 | 0.0877     | 0.0677        |
+| `deberta_large_para_aug_s42`    | rate_10pct  | ss_wcp_full           | 0.8881   | 0.0359  | 0.9641   | 0.9216  | 0.1112         | 0.0000    | 0.0817 | 0.0877     | 0.0677        |
+| `ext_desklib`                   | rate_100pct | global_split          | 0.5514   | 0.1568  | 0.8432   | 1.0000  | 0.0000         | 0.0000    | 0.1839 | 0.3203     | 0.4259        |
+| `ext_desklib`                   | rate_100pct | length_mcp_2505_05084 | 0.5661   | 0.1371  | 0.8686   | 1.0000  | 0.0000         | 0.0000    | 0.1844 | 0.3203     | 0.4243        |
+| `ext_desklib`                   | rate_100pct | ss_mcp_h3a            | 0.5514   | 0.1568  | 0.8432   | 1.0000  | 0.0000         | 0.0000    | 0.1839 | 0.3203     | 0.4259        |
+| `ext_desklib`                   | rate_100pct | ps_wcp_h3b            | 0.6282   | 0.0057  | 1.0057   | 0.3299  | 0.4240         | 0.0000    | 0.1839 | 0.3203     | 0.4259        |
+| `ext_desklib`                   | rate_100pct | ss_wcp_full           | 0.6282   | 0.0057  | 1.0057   | 0.3299  | 0.4240         | 0.0000    | 0.1839 | 0.3203     | 0.4259        |
+| `ext_desklib`                   | rate_30pct  | global_split          | 0.7990   | 0.0917  | 0.9083   | 1.0000  | 0.0000         | 0.0000    | 0.0469 | 0.1325     | 0.6462        |
+| `ext_desklib`                   | rate_30pct  | length_mcp_2505_05084 | 0.8076   | 0.0861  | 0.9259   | 1.0000  | 0.0000         | 0.0038    | 0.0471 | 0.1325     | 0.6445        |
+| `ext_desklib`                   | rate_30pct  | ss_mcp_h3a            | 0.7990   | 0.0917  | 0.9083   | 1.0000  | 0.0000         | 0.0000    | 0.0469 | 0.1325     | 0.6462        |
+| `ext_desklib`                   | rate_30pct  | ps_wcp_h3b            | 0.8240   | 0.0485  | 0.9515   | 0.9077  | 0.1131         | 0.0000    | 0.0469 | 0.1325     | 0.6462        |
+| `ext_desklib`                   | rate_30pct  | ss_wcp_full           | 0.8240   | 0.0485  | 0.9515   | 0.9077  | 0.1131         | 0.0000    | 0.0469 | 0.1325     | 0.6462        |
+| `ext_desklib`                   | rate_10pct  | global_split          | 0.8674   | 0.0720  | 0.9280   | 1.0000  | 0.0000         | 0.0000    | 0.0231 | 0.0811     | 0.7153        |
+| `ext_desklib`                   | rate_10pct  | length_mcp_2505_05084 | 0.8741   | 0.0698  | 0.9432   | 1.0000  | 0.0000         | 0.0042    | 0.0234 | 0.0811     | 0.7119        |
+| `ext_desklib`                   | rate_10pct  | ss_mcp_h3a            | 0.8674   | 0.0720  | 0.9280   | 1.0000  | 0.0000         | 0.0000    | 0.0231 | 0.0811     | 0.7153        |
+| `ext_desklib`                   | rate_10pct  | ps_wcp_h3b            | 0.8807   | 0.0527  | 0.9473   | 0.9635  | 0.0712         | 0.0000    | 0.0231 | 0.0811     | 0.7153        |
+| `ext_desklib`                   | rate_10pct  | ss_wcp_full           | 0.8807   | 0.0527  | 0.9473   | 0.9635  | 0.0712         | 0.0000    | 0.0231 | 0.0811     | 0.7153        |
+| `ext_radar`                     | rate_100pct | global_split          | 0.9179   | 0.5000  | 1.5000   | 1.0000  | 0.0000         | 0.0000    | 0.2338 | 0.3500     | 0.3321        |
+| `ext_radar`                     | rate_100pct | length_mcp_2505_05084 | 0.8939   | 0.4621  | 1.4486   | 1.0000  | 0.0000         | 0.0000    | 0.2359 | 0.3500     | 0.3260        |
+| `ext_radar`                     | rate_100pct | ss_mcp_h3a            | 0.9179   | 0.5000  | 1.5000   | 1.0000  | 0.0000         | 0.0000    | 0.2338 | 0.3500     | 0.3321        |
+| `ext_radar`                     | rate_100pct | ps_wcp_h3b            | 0.8821   | 0.3929  | 1.3929   | 0.3172  | 0.4306         | 0.0000    | 0.2338 | 0.3500     | 0.3321        |
+| `ext_radar`                     | rate_100pct | ss_wcp_full           | 0.8821   | 0.3929  | 1.3929   | 0.3172  | 0.4306         | 0.0000    | 0.2338 | 0.3500     | 0.3321        |
+| `ext_radar`                     | rate_30pct  | global_split          | 0.9103   | 0.4662  | 1.4662   | 1.0000  | 0.0000         | 0.0000    | 0.2367 | 0.3826     | 0.3813        |
+| `ext_radar`                     | rate_30pct  | length_mcp_2505_05084 | 0.8971   | 0.4419  | 1.4337   | 1.0000  | 0.0000         | 0.0038    | 0.2379 | 0.3826     | 0.3784        |
+| `ext_radar`                     | rate_30pct  | ss_mcp_h3a            | 0.9103   | 0.4662  | 1.4662   | 1.0000  | 0.0000         | 0.0000    | 0.2367 | 0.3826     | 0.3813        |
+| `ext_radar`                     | rate_30pct  | ps_wcp_h3b            | 0.8938   | 0.4208  | 1.4208   | 0.9046  | 0.1155         | 0.0000    | 0.2367 | 0.3826     | 0.3813        |
+| `ext_radar`                     | rate_30pct  | ss_wcp_full           | 0.8938   | 0.4208  | 1.4208   | 0.9046  | 0.1155         | 0.0000    | 0.2367 | 0.3826     | 0.3813        |
+| `ext_radar`                     | rate_10pct  | global_split          | 0.9070   | 0.4569  | 1.4569   | 1.0000  | 0.0000         | 0.0000    | 0.2379 | 0.4003     | 0.4058        |
+| `ext_radar`                     | rate_10pct  | length_mcp_2505_05084 | 0.8958   | 0.4343  | 1.4265   | 1.0000  | 0.0000         | 0.0042    | 0.2388 | 0.4003     | 0.4035        |
+| `ext_radar`                     | rate_10pct  | ss_mcp_h3a            | 0.9070   | 0.4569  | 1.4569   | 1.0000  | 0.0000         | 0.0000    | 0.2379 | 0.4003     | 0.4058        |
+| `ext_radar`                     | rate_10pct  | ps_wcp_h3b            | 0.8939   | 0.4220  | 1.4220   | 0.9640  | 0.0716         | 0.0000    | 0.2379 | 0.4003     | 0.4058        |
+| `ext_radar`                     | rate_10pct  | ss_wcp_full           | 0.8939   | 0.4220  | 1.4220   | 0.9640  | 0.0716         | 0.0000    | 0.2379 | 0.4003     | 0.4058        |
+| `kev_fitted_clean_fit_s1337`    | rate_100pct | global_split          | 0.4796   | 0.3300  | 0.6700   | 1.0000  | 0.0000         | 0.0000    | 0.2472 | 0.2636     | 0.0623        |
+| `kev_fitted_clean_fit_s1337`    | rate_100pct | length_mcp_2505_05084 | 0.4868   | 0.3411  | 0.6789   | 1.0000  | 0.0000         | 0.0000    | 0.2468 | 0.2636     | 0.0639        |
+| `kev_fitted_clean_fit_s1337`    | rate_100pct | ss_mcp_h3a            | 0.4796   | 0.3300  | 0.6700   | 1.0000  | 0.0000         | 0.0000    | 0.2472 | 0.2636     | 0.0623        |
+| `kev_fitted_clean_fit_s1337`    | rate_100pct | ps_wcp_h3b            | 0.5121   | 0.2814  | 0.7186   | 0.1751  | 0.5742         | 0.0000    | 0.2472 | 0.2636     | 0.0623        |
+| `kev_fitted_clean_fit_s1337`    | rate_100pct | ss_wcp_full           | 0.5121   | 0.2814  | 0.7186   | 0.1751  | 0.5742         | 0.0000    | 0.2472 | 0.2636     | 0.0623        |
+| `kev_fitted_clean_fit_s1337`    | rate_30pct  | global_split          | 0.7758   | 0.1562  | 0.8438   | 1.0000  | 0.0000         | 0.0000    | 0.0447 | 0.0909     | 0.5079        |
+| `kev_fitted_clean_fit_s1337`    | rate_30pct  | length_mcp_2505_05084 | 0.7782   | 0.1676  | 0.8536   | 1.0000  | 0.0000         | 0.0038    | 0.0445 | 0.0909     | 0.5106        |
+| `kev_fitted_clean_fit_s1337`    | rate_30pct  | ss_mcp_h3a            | 0.7758   | 0.1562  | 0.8438   | 1.0000  | 0.0000         | 0.0000    | 0.0447 | 0.0909     | 0.5079        |
+| `kev_fitted_clean_fit_s1337`    | rate_30pct  | ps_wcp_h3b            | 0.7757   | 0.1564  | 0.8436   | 0.8186  | 0.1827         | 0.0000    | 0.0447 | 0.0909     | 0.5079        |
+| `kev_fitted_clean_fit_s1337`    | rate_30pct  | ss_wcp_full           | 0.7757   | 0.1564  | 0.8436   | 0.8186  | 0.1827         | 0.0000    | 0.0447 | 0.0909     | 0.5079        |
+| `kev_fitted_clean_fit_s1337`    | rate_10pct  | global_split          | 0.8585   | 0.1088  | 0.8912   | 1.0000  | 0.0000         | 0.0000    | 0.0186 | 0.0388     | 0.5189        |
+| `kev_fitted_clean_fit_s1337`    | rate_10pct  | length_mcp_2505_05084 | 0.8593   | 0.1192  | 0.9007   | 1.0000  | 0.0000         | 0.0042    | 0.0185 | 0.0388     | 0.5221        |
+| `kev_fitted_clean_fit_s1337`    | rate_10pct  | ss_mcp_h3a            | 0.8585   | 0.1088  | 0.8912   | 1.0000  | 0.0000         | 0.0000    | 0.0186 | 0.0388     | 0.5189        |
+| `kev_fitted_clean_fit_s1337`    | rate_10pct  | ps_wcp_h3b            | 0.8515   | 0.1173  | 0.8827   | 0.9263  | 0.1159         | 0.0000    | 0.0186 | 0.0388     | 0.5189        |
+| `kev_fitted_clean_fit_s1337`    | rate_10pct  | ss_wcp_full           | 0.8515   | 0.1173  | 0.8827   | 0.9263  | 0.1159         | 0.0000    | 0.0186 | 0.0388     | 0.5189        |
+| `kev_fitted_clean_fit_s2026`    | rate_100pct | global_split          | 0.4979   | 0.3479  | 0.6521   | 1.0000  | 0.0000         | 0.0000    | 0.2154 | 0.2360     | 0.0873        |
+| `kev_fitted_clean_fit_s2026`    | rate_100pct | length_mcp_2505_05084 | 0.4954   | 0.3486  | 0.6514   | 1.0000  | 0.0000         | 0.0000    | 0.2153 | 0.2360     | 0.0876        |
+| `kev_fitted_clean_fit_s2026`    | rate_100pct | ss_mcp_h3a            | 0.4979   | 0.3479  | 0.6521   | 1.0000  | 0.0000         | 0.0000    | 0.2154 | 0.2360     | 0.0873        |
+| `kev_fitted_clean_fit_s2026`    | rate_100pct | ps_wcp_h3b            | 0.6611   | 0.1196  | 0.8804   | 0.1566  | 0.5713         | 0.0000    | 0.2154 | 0.2360     | 0.0873        |
+| `kev_fitted_clean_fit_s2026`    | rate_100pct | ss_wcp_full           | 0.6611   | 0.1196  | 0.8804   | 0.1566  | 0.5713         | 0.0000    | 0.2154 | 0.2360     | 0.0873        |
+| `kev_fitted_clean_fit_s2026`    | rate_30pct  | global_split          | 0.7866   | 0.1604  | 0.8396   | 1.0000  | 0.0000         | 0.0000    | 0.0384 | 0.0746     | 0.4858        |
+| `kev_fitted_clean_fit_s2026`    | rate_30pct  | length_mcp_2505_05084 | 0.7836   | 0.1645  | 0.8430   | 1.0000  | 0.0000         | 0.0038    | 0.0385 | 0.0746     | 0.4845        |
+| `kev_fitted_clean_fit_s2026`    | rate_30pct  | ss_mcp_h3a            | 0.7866   | 0.1604  | 0.8396   | 1.0000  | 0.0000         | 0.0000    | 0.0384 | 0.0746     | 0.4858        |
+| `kev_fitted_clean_fit_s2026`    | rate_30pct  | ps_wcp_h3b            | 0.8184   | 0.1189  | 0.8811   | 0.7642  | 0.1867         | 0.0000    | 0.0384 | 0.0746     | 0.4858        |
+| `kev_fitted_clean_fit_s2026`    | rate_30pct  | ss_wcp_full           | 0.8184   | 0.1189  | 0.8811   | 0.7642  | 0.1867         | 0.0000    | 0.0384 | 0.0746     | 0.4858        |
+| `kev_fitted_clean_fit_s2026`    | rate_10pct  | global_split          | 0.8657   | 0.1096  | 0.8904   | 1.0000  | 0.0000         | 0.0000    | 0.0153 | 0.0372     | 0.5893        |
+| `kev_fitted_clean_fit_s2026`    | rate_10pct  | length_mcp_2505_05084 | 0.8652   | 0.1113  | 0.8971   | 1.0000  | 0.0000         | 0.0042    | 0.0154 | 0.0372     | 0.5864        |
+| `kev_fitted_clean_fit_s2026`    | rate_10pct  | ss_mcp_h3a            | 0.8657   | 0.1096  | 0.8904   | 1.0000  | 0.0000         | 0.0000    | 0.0153 | 0.0372     | 0.5893        |
+| `kev_fitted_clean_fit_s2026`    | rate_10pct  | ps_wcp_h3b            | 0.8781   | 0.0954  | 0.9046   | 0.9030  | 0.1216         | 0.0000    | 0.0153 | 0.0372     | 0.5893        |
+| `kev_fitted_clean_fit_s2026`    | rate_10pct  | ss_wcp_full           | 0.8781   | 0.0954  | 0.9046   | 0.9030  | 0.1216         | 0.0000    | 0.0153 | 0.0372     | 0.5893        |
+| `kev_fitted_clean_fit_s42`      | rate_100pct | global_split          | 0.5050   | 0.1971  | 0.8029   | 1.0000  | 0.0000         | 0.0000    | 0.5417 | 0.6053     | 0.1051        |
+| `kev_fitted_clean_fit_s42`      | rate_100pct | length_mcp_2505_05084 | 0.4911   | 0.2218  | 0.7818   | 1.0000  | 0.0000         | 0.0000    | 0.5415 | 0.6053     | 0.1055        |
+| `kev_fitted_clean_fit_s42`      | rate_100pct | ss_mcp_h3a            | 0.5050   | 0.1971  | 0.8029   | 1.0000  | 0.0000         | 0.0000    | 0.5417 | 0.6053     | 0.1051        |
+| `kev_fitted_clean_fit_s42`      | rate_100pct | ps_wcp_h3b            | 0.5307   | 0.1482  | 0.8518   | 0.1650  | 0.5785         | 0.0000    | 0.5417 | 0.6053     | 0.1051        |
+| `kev_fitted_clean_fit_s42`      | rate_100pct | ss_wcp_full           | 0.5307   | 0.1482  | 0.8518   | 0.1650  | 0.5785         | 0.0000    | 0.5417 | 0.6053     | 0.1051        |
+| `kev_fitted_clean_fit_s42`      | rate_30pct  | global_split          | 0.7927   | 0.1077  | 0.8923   | 1.0000  | 0.0000         | 0.0000    | 0.4322 | 0.6334     | 0.3177        |
+| `kev_fitted_clean_fit_s42`      | rate_30pct  | length_mcp_2505_05084 | 0.7903   | 0.1225  | 0.8957   | 1.0000  | 0.0000         | 0.0038    | 0.4320 | 0.6334     | 0.3180        |
+| `kev_fitted_clean_fit_s42`      | rate_30pct  | ss_mcp_h3a            | 0.7927   | 0.1077  | 0.8923   | 1.0000  | 0.0000         | 0.0000    | 0.4322 | 0.6334     | 0.3177        |
+| `kev_fitted_clean_fit_s42`      | rate_30pct  | ps_wcp_h3b            | 0.7995   | 0.0987  | 0.9013   | 0.7499  | 0.1902         | 0.0000    | 0.4322 | 0.6334     | 0.3177        |
+| `kev_fitted_clean_fit_s42`      | rate_30pct  | ss_wcp_full           | 0.7995   | 0.0987  | 0.9013   | 0.7499  | 0.1902         | 0.0000    | 0.4322 | 0.6334     | 0.3177        |
+| `kev_fitted_clean_fit_s42`      | rate_10pct  | global_split          | 0.8748   | 0.0830  | 0.9170   | 1.0000  | 0.0000         | 0.0000    | 0.4042 | 0.6439     | 0.3722        |
+| `kev_fitted_clean_fit_s42`      | rate_10pct  | length_mcp_2505_05084 | 0.8738   | 0.0962  | 0.9255   | 1.0000  | 0.0000         | 0.0042    | 0.4041 | 0.6439     | 0.3725        |
+| `kev_fitted_clean_fit_s42`      | rate_10pct  | ss_mcp_h3a            | 0.8748   | 0.0830  | 0.9170   | 1.0000  | 0.0000         | 0.0000    | 0.4042 | 0.6439     | 0.3722        |
+| `kev_fitted_clean_fit_s42`      | rate_10pct  | ps_wcp_h3b            | 0.8726   | 0.0854  | 0.9146   | 0.9127  | 0.1215         | 0.0000    | 0.4042 | 0.6439     | 0.3722        |
+| `kev_fitted_clean_fit_s42`      | rate_10pct  | ss_wcp_full           | 0.8726   | 0.0854  | 0.9146   | 0.9127  | 0.1215         | 0.0000    | 0.4042 | 0.6439     | 0.3722        |
+| `kev_fitted_para_aug_s1337`     | rate_100pct | global_split          | 0.6482   | 0.2625  | 0.7375   | 1.0000  | 0.0000         | 0.0000    | 0.0980 | 0.1316     | 0.2551        |
+| `kev_fitted_para_aug_s1337`     | rate_100pct | length_mcp_2505_05084 | 0.6336   | 0.2836  | 0.7164   | 1.0000  | 0.0000         | 0.0000    | 0.0977 | 0.1316     | 0.2576        |
+| `kev_fitted_para_aug_s1337`     | rate_100pct | ss_mcp_h3a            | 0.6482   | 0.2625  | 0.7375   | 1.0000  | 0.0000         | 0.0000    | 0.0980 | 0.1316     | 0.2551        |
+| `kev_fitted_para_aug_s1337`     | rate_100pct | ps_wcp_h3b            | 0.7975   | 0.0389  | 0.9611   | 0.1491  | 0.5965         | 0.0000    | 0.0980 | 0.1316     | 0.2551        |
+| `kev_fitted_para_aug_s1337`     | rate_100pct | ss_wcp_full           | 0.7975   | 0.0389  | 0.9611   | 0.1491  | 0.5965         | 0.0000    | 0.0980 | 0.1316     | 0.2551        |
+| `kev_fitted_para_aug_s1337`     | rate_30pct  | global_split          | 0.8370   | 0.1277  | 0.8723   | 1.0000  | 0.0000         | 0.0000    | 0.0262 | 0.0696     | 0.6227        |
+| `kev_fitted_para_aug_s1337`     | rate_30pct  | length_mcp_2505_05084 | 0.8282   | 0.1436  | 0.8659   | 1.0000  | 0.0000         | 0.0038    | 0.0262 | 0.0696     | 0.6230        |
+| `kev_fitted_para_aug_s1337`     | rate_30pct  | ss_mcp_h3a            | 0.8370   | 0.1277  | 0.8723   | 1.0000  | 0.0000         | 0.0000    | 0.0262 | 0.0696     | 0.6227        |
+| `kev_fitted_para_aug_s1337`     | rate_30pct  | ps_wcp_h3b            | 0.8719   | 0.0808  | 0.9192   | 0.7734  | 0.1908         | 0.0000    | 0.0262 | 0.0696     | 0.6227        |
+| `kev_fitted_para_aug_s1337`     | rate_30pct  | ss_wcp_full           | 0.8719   | 0.0808  | 0.9192   | 0.7734  | 0.1908         | 0.0000    | 0.0262 | 0.0696     | 0.6227        |
+| `kev_fitted_para_aug_s1337`     | rate_10pct  | global_split          | 0.8938   | 0.0868  | 0.9132   | 1.0000  | 0.0000         | 0.0000    | 0.0155 | 0.0546     | 0.7160        |
+| `kev_fitted_para_aug_s1337`     | rate_10pct  | length_mcp_2505_05084 | 0.8859   | 0.1007  | 0.9106   | 1.0000  | 0.0000         | 0.0042    | 0.0155 | 0.0546     | 0.7158        |
+| `kev_fitted_para_aug_s1337`     | rate_10pct  | ss_mcp_h3a            | 0.8938   | 0.0868  | 0.9132   | 1.0000  | 0.0000         | 0.0000    | 0.0155 | 0.0546     | 0.7160        |
+| `kev_fitted_para_aug_s1337`     | rate_10pct  | ps_wcp_h3b            | 0.9033   | 0.0744  | 0.9256   | 0.9141  | 0.1190         | 0.0000    | 0.0155 | 0.0546     | 0.7160        |
+| `kev_fitted_para_aug_s1337`     | rate_10pct  | ss_wcp_full           | 0.9033   | 0.0744  | 0.9256   | 0.9141  | 0.1190         | 0.0000    | 0.0155 | 0.0546     | 0.7160        |
+| `kev_fitted_para_aug_s2026`     | rate_100pct | global_split          | 0.5357   | 0.4032  | 0.5968   | 1.0000  | 0.0000         | 0.0000    | 0.0873 | 0.1366     | 0.3611        |
+| `kev_fitted_para_aug_s2026`     | rate_100pct | length_mcp_2505_05084 | 0.5589   | 0.3707  | 0.6293   | 1.0000  | 0.0000         | 0.0000    | 0.0879 | 0.1366     | 0.3564        |
+| `kev_fitted_para_aug_s2026`     | rate_100pct | ss_mcp_h3a            | 0.5357   | 0.4032  | 0.5968   | 1.0000  | 0.0000         | 0.0000    | 0.0873 | 0.1366     | 0.3611        |
+| `kev_fitted_para_aug_s2026`     | rate_100pct | ps_wcp_h3b            | 0.6900   | 0.1746  | 0.8254   | 0.1679  | 0.5688         | 0.0000    | 0.0873 | 0.1366     | 0.3611        |
+| `kev_fitted_para_aug_s2026`     | rate_100pct | ss_wcp_full           | 0.6900   | 0.1746  | 0.8254   | 0.1679  | 0.5688         | 0.0000    | 0.0873 | 0.1366     | 0.3611        |
+| `kev_fitted_para_aug_s2026`     | rate_30pct  | global_split          | 0.7982   | 0.1767  | 0.8233   | 1.0000  | 0.0000         | 0.0000    | 0.0145 | 0.0549     | 0.7365        |
+| `kev_fitted_para_aug_s2026`     | rate_30pct  | length_mcp_2505_05084 | 0.8016   | 0.1738  | 0.8337   | 1.0000  | 0.0000         | 0.0038    | 0.0149 | 0.0549     | 0.7292        |
+| `kev_fitted_para_aug_s2026`     | rate_30pct  | ss_mcp_h3a            | 0.7982   | 0.1767  | 0.8233   | 1.0000  | 0.0000         | 0.0000    | 0.0145 | 0.0549     | 0.7365        |
+| `kev_fitted_para_aug_s2026`     | rate_30pct  | ps_wcp_h3b            | 0.8285   | 0.1381  | 0.8619   | 0.8252  | 0.1711         | 0.0000    | 0.0145 | 0.0549     | 0.7365        |
+| `kev_fitted_para_aug_s2026`     | rate_30pct  | ss_wcp_full           | 0.8285   | 0.1381  | 0.8619   | 0.8252  | 0.1711         | 0.0000    | 0.0145 | 0.0549     | 0.7365        |
+| `kev_fitted_para_aug_s2026`     | rate_10pct  | global_split          | 0.8735   | 0.1119  | 0.8881   | 1.0000  | 0.0000         | 0.0000    | 0.0058 | 0.0286     | 0.7973        |
+| `kev_fitted_para_aug_s2026`     | rate_10pct  | length_mcp_2505_05084 | 0.8734   | 0.1148  | 0.8936   | 1.0000  | 0.0000         | 0.0042    | 0.0061 | 0.0286     | 0.7887        |
+| `kev_fitted_para_aug_s2026`     | rate_10pct  | ss_mcp_h3a            | 0.8735   | 0.1119  | 0.8881   | 1.0000  | 0.0000         | 0.0000    | 0.0058 | 0.0286     | 0.7973        |
+| `kev_fitted_para_aug_s2026`     | rate_10pct  | ps_wcp_h3b            | 0.8774   | 0.1075  | 0.8925   | 0.9332  | 0.1056         | 0.0000    | 0.0058 | 0.0286     | 0.7973        |
+| `kev_fitted_para_aug_s2026`     | rate_10pct  | ss_wcp_full           | 0.8774   | 0.1075  | 0.8925   | 0.9332  | 0.1056         | 0.0000    | 0.0058 | 0.0286     | 0.7973        |
+| `kev_fitted_para_aug_s42`       | rate_100pct | global_split          | 0.4654   | 0.4611  | 0.5389   | 1.0000  | 0.0000         | 0.0000    | 0.1151 | 0.1180     | 0.0246        |
+| `kev_fitted_para_aug_s42`       | rate_100pct | length_mcp_2505_05084 | 0.4743   | 0.4525  | 0.5475   | 1.0000  | 0.0000         | 0.0000    | 0.1160 | 0.1180     | 0.0165        |
+| `kev_fitted_para_aug_s42`       | rate_100pct | ss_mcp_h3a            | 0.4654   | 0.4611  | 0.5389   | 1.0000  | 0.0000         | 0.0000    | 0.1151 | 0.1180     | 0.0246        |
+| `kev_fitted_para_aug_s42`       | rate_100pct | ps_wcp_h3b            | 0.6971   | 0.1529  | 0.8471   | 0.1486  | 0.5830         | 0.0000    | 0.1151 | 0.1180     | 0.0246        |
+| `kev_fitted_para_aug_s42`       | rate_100pct | ss_wcp_full           | 0.6971   | 0.1529  | 0.8471   | 0.1486  | 0.5830         | 0.0000    | 0.1151 | 0.1180     | 0.0246        |
+| `kev_fitted_para_aug_s42`       | rate_30pct  | global_split          | 0.7840   | 0.1911  | 0.8089   | 1.0000  | 0.0000         | 0.0000    | 0.0180 | 0.0352     | 0.4888        |
+| `kev_fitted_para_aug_s42`       | rate_30pct  | length_mcp_2505_05084 | 0.7875   | 0.1909  | 0.8166   | 1.0000  | 0.0000         | 0.0038    | 0.0181 | 0.0352     | 0.4840        |
+| `kev_fitted_para_aug_s42`       | rate_30pct  | ss_mcp_h3a            | 0.7840   | 0.1911  | 0.8089   | 1.0000  | 0.0000         | 0.0000    | 0.0180 | 0.0352     | 0.4888        |
+| `kev_fitted_para_aug_s42`       | rate_30pct  | ps_wcp_h3b            | 0.8183   | 0.1508  | 0.8492   | 0.7881  | 0.1840         | 0.0000    | 0.0180 | 0.0352     | 0.4888        |
+| `kev_fitted_para_aug_s42`       | rate_30pct  | ss_wcp_full           | 0.8183   | 0.1508  | 0.8492   | 0.7881  | 0.1840         | 0.0000    | 0.0180 | 0.0352     | 0.4888        |
+| `kev_fitted_para_aug_s42`       | rate_10pct  | global_split          | 0.8719   | 0.1176  | 0.8824   | 1.0000  | 0.0000         | 0.0000    | 0.0060 | 0.0183     | 0.6711        |
+| `kev_fitted_para_aug_s42`       | rate_10pct  | length_mcp_2505_05084 | 0.8728   | 0.1203  | 0.8881   | 1.0000  | 0.0000         | 0.0042    | 0.0061 | 0.0183     | 0.6653        |
+| `kev_fitted_para_aug_s42`       | rate_10pct  | ss_mcp_h3a            | 0.8719   | 0.1176  | 0.8824   | 1.0000  | 0.0000         | 0.0000    | 0.0060 | 0.0183     | 0.6711        |
+| `kev_fitted_para_aug_s42`       | rate_10pct  | ps_wcp_h3b            | 0.8790   | 0.1100  | 0.8900   | 0.9191  | 0.1149         | 0.0000    | 0.0060 | 0.0183     | 0.6711        |
+| `kev_fitted_para_aug_s42`       | rate_10pct  | ss_wcp_full           | 0.8790   | 0.1100  | 0.8900   | 0.9191  | 0.1149         | 0.0000    | 0.0060 | 0.0183     | 0.6711        |
+| `mbert_large_clean_fit_s1337`   | rate_100pct | global_split          | 0.5289   | 0.3039  | 0.6961   | 1.0000  | 0.0000         | 0.0000    | 0.1754 | 0.2552     | 0.3127        |
+| `mbert_large_clean_fit_s1337`   | rate_100pct | length_mcp_2505_05084 | 0.5321   | 0.3021  | 0.6979   | 1.0000  | 0.0000         | 0.0000    | 0.1751 | 0.2552     | 0.3136        |
+| `mbert_large_clean_fit_s1337`   | rate_100pct | ss_mcp_h3a            | 0.5289   | 0.3039  | 0.6961   | 1.0000  | 0.0000         | 0.0000    | 0.1754 | 0.2552     | 0.3127        |
+| `mbert_large_clean_fit_s1337`   | rate_100pct | ps_wcp_h3b            | 0.6486   | 0.1029  | 0.8971   | 0.1502  | 0.6059         | 0.0000    | 0.1754 | 0.2552     | 0.3127        |
+| `mbert_large_clean_fit_s1337`   | rate_100pct | ss_wcp_full           | 0.6486   | 0.1029  | 0.8971   | 0.1502  | 0.6059         | 0.0000    | 0.1754 | 0.2552     | 0.3127        |
+| `mbert_large_clean_fit_s1337`   | rate_30pct  | global_split          | 0.7989   | 0.1464  | 0.8536   | 1.0000  | 0.0000         | 0.0000    | 0.0293 | 0.0798     | 0.6334        |
+| `mbert_large_clean_fit_s1337`   | rate_30pct  | length_mcp_2505_05084 | 0.7965   | 0.1530  | 0.8545   | 1.0000  | 0.0000         | 0.0038    | 0.0293 | 0.0798     | 0.6328        |
+| `mbert_large_clean_fit_s1337`   | rate_30pct  | ss_mcp_h3a            | 0.7989   | 0.1464  | 0.8536   | 1.0000  | 0.0000         | 0.0000    | 0.0293 | 0.0798     | 0.6334        |
+| `mbert_large_clean_fit_s1337`   | rate_30pct  | ps_wcp_h3b            | 0.8271   | 0.1106  | 0.8894   | 0.8130  | 0.1766         | 0.0000    | 0.0293 | 0.0798     | 0.6334        |
+| `mbert_large_clean_fit_s1337`   | rate_30pct  | ss_wcp_full           | 0.8271   | 0.1106  | 0.8894   | 0.8130  | 0.1766         | 0.0000    | 0.0293 | 0.0798     | 0.6334        |
+| `mbert_large_clean_fit_s1337`   | rate_10pct  | global_split          | 0.8760   | 0.1015  | 0.8985   | 1.0000  | 0.0000         | 0.0000    | 0.0097 | 0.0315     | 0.6921        |
+| `mbert_large_clean_fit_s1337`   | rate_10pct  | length_mcp_2505_05084 | 0.8712   | 0.1112  | 0.8972   | 1.0000  | 0.0000         | 0.0042    | 0.0097 | 0.0315     | 0.6914        |
+| `mbert_large_clean_fit_s1337`   | rate_10pct  | ss_mcp_h3a            | 0.8760   | 0.1015  | 0.8985   | 1.0000  | 0.0000         | 0.0000    | 0.0097 | 0.0315     | 0.6921        |
+| `mbert_large_clean_fit_s1337`   | rate_10pct  | ps_wcp_h3b            | 0.8828   | 0.0942  | 0.9058   | 0.9197  | 0.1131         | 0.0000    | 0.0097 | 0.0315     | 0.6921        |
+| `mbert_large_clean_fit_s1337`   | rate_10pct  | ss_wcp_full           | 0.8828   | 0.0942  | 0.9058   | 0.9197  | 0.1131         | 0.0000    | 0.0097 | 0.0315     | 0.6921        |
+| `mbert_large_clean_fit_s2026`   | rate_100pct | global_split          | 0.5336   | 0.2964  | 0.7036   | 1.0000  | 0.0000         | 0.0000    | 0.1832 | 0.1855     | 0.0126        |
+| `mbert_large_clean_fit_s2026`   | rate_100pct | length_mcp_2505_05084 | 0.5318   | 0.2982  | 0.7018   | 1.0000  | 0.0000         | 0.0000    | 0.1830 | 0.1855     | 0.0138        |
+| `mbert_large_clean_fit_s2026`   | rate_100pct | ss_mcp_h3a            | 0.5336   | 0.2964  | 0.7036   | 1.0000  | 0.0000         | 0.0000    | 0.1832 | 0.1855     | 0.0126        |
+| `mbert_large_clean_fit_s2026`   | rate_100pct | ps_wcp_h3b            | 0.5950   | 0.1896  | 0.8104   | 0.1388  | 0.6383         | 0.0000    | 0.1832 | 0.1855     | 0.0126        |
+| `mbert_large_clean_fit_s2026`   | rate_100pct | ss_wcp_full           | 0.5950   | 0.1896  | 0.8104   | 0.1388  | 0.6383         | 0.0000    | 0.1832 | 0.1855     | 0.0126        |
+| `mbert_large_clean_fit_s2026`   | rate_30pct  | global_split          | 0.8031   | 0.1449  | 0.8551   | 1.0000  | 0.0000         | 0.0000    | 0.0317 | 0.0626     | 0.4934        |
+| `mbert_large_clean_fit_s2026`   | rate_30pct  | length_mcp_2505_05084 | 0.7981   | 0.1542  | 0.8533   | 1.0000  | 0.0000         | 0.0038    | 0.0314 | 0.0626     | 0.4977        |
+| `mbert_large_clean_fit_s2026`   | rate_30pct  | ss_mcp_h3a            | 0.8031   | 0.1449  | 0.8551   | 1.0000  | 0.0000         | 0.0000    | 0.0317 | 0.0626     | 0.4934        |
+| `mbert_large_clean_fit_s2026`   | rate_30pct  | ps_wcp_h3b            | 0.8143   | 0.1299  | 0.8701   | 0.8008  | 0.1813         | 0.0000    | 0.0317 | 0.0626     | 0.4934        |
+| `mbert_large_clean_fit_s2026`   | rate_30pct  | ss_wcp_full           | 0.8143   | 0.1299  | 0.8701   | 0.8008  | 0.1813         | 0.0000    | 0.0317 | 0.0626     | 0.4934        |
+| `mbert_large_clean_fit_s2026`   | rate_10pct  | global_split          | 0.8785   | 0.1034  | 0.8966   | 1.0000  | 0.0000         | 0.0000    | 0.0096 | 0.0262     | 0.6354        |
+| `mbert_large_clean_fit_s2026`   | rate_10pct  | length_mcp_2505_05084 | 0.8717   | 0.1151  | 0.8933   | 1.0000  | 0.0000         | 0.0042    | 0.0093 | 0.0262     | 0.6433        |
+| `mbert_large_clean_fit_s2026`   | rate_10pct  | ss_mcp_h3a            | 0.8785   | 0.1034  | 0.8966   | 1.0000  | 0.0000         | 0.0000    | 0.0096 | 0.0262     | 0.6354        |
+| `mbert_large_clean_fit_s2026`   | rate_10pct  | ps_wcp_h3b            | 0.8791   | 0.1026  | 0.8974   | 0.9186  | 0.1147         | 0.0000    | 0.0096 | 0.0262     | 0.6354        |
+| `mbert_large_clean_fit_s2026`   | rate_10pct  | ss_wcp_full           | 0.8791   | 0.1026  | 0.8974   | 0.9186  | 0.1147         | 0.0000    | 0.0096 | 0.0262     | 0.6354        |
+| `mbert_large_clean_fit_s42`     | rate_100pct | global_split          | 0.4957   | 0.3125  | 0.6875   | 1.0000  | 0.0000         | 0.0000    | 0.1901 | 0.2337     | 0.1864        |
+| `mbert_large_clean_fit_s42`     | rate_100pct | length_mcp_2505_05084 | 0.5050   | 0.3079  | 0.6921   | 1.0000  | 0.0000         | 0.0000    | 0.1897 | 0.2337     | 0.1881        |
+| `mbert_large_clean_fit_s42`     | rate_100pct | ss_mcp_h3a            | 0.4957   | 0.3125  | 0.6875   | 1.0000  | 0.0000         | 0.0000    | 0.1901 | 0.2337     | 0.1864        |
+| `mbert_large_clean_fit_s42`     | rate_100pct | ps_wcp_h3b            | 0.5939   | 0.1611  | 0.8389   | 0.1449  | 0.6115         | 0.0000    | 0.1901 | 0.2337     | 0.1864        |
+| `mbert_large_clean_fit_s42`     | rate_100pct | ss_wcp_full           | 0.5939   | 0.1611  | 0.8389   | 0.1449  | 0.6115         | 0.0000    | 0.1901 | 0.2337     | 0.1864        |
+| `mbert_large_clean_fit_s42`     | rate_30pct  | global_split          | 0.7889   | 0.1523  | 0.8477   | 1.0000  | 0.0000         | 0.0000    | 0.0321 | 0.0717     | 0.5523        |
+| `mbert_large_clean_fit_s42`     | rate_30pct  | length_mcp_2505_05084 | 0.7895   | 0.1569  | 0.8506   | 1.0000  | 0.0000         | 0.0038    | 0.0320 | 0.0717     | 0.5529        |
+| `mbert_large_clean_fit_s42`     | rate_30pct  | ss_mcp_h3a            | 0.7889   | 0.1523  | 0.8477   | 1.0000  | 0.0000         | 0.0000    | 0.0321 | 0.0717     | 0.5523        |
+| `mbert_large_clean_fit_s42`     | rate_30pct  | ps_wcp_h3b            | 0.8025   | 0.1368  | 0.8632   | 0.8197  | 0.1812         | 0.0000    | 0.0321 | 0.0717     | 0.5523        |
+| `mbert_large_clean_fit_s42`     | rate_30pct  | ss_wcp_full           | 0.8025   | 0.1368  | 0.8632   | 0.8197  | 0.1812         | 0.0000    | 0.0321 | 0.0717     | 0.5523        |
+| `mbert_large_clean_fit_s42`     | rate_10pct  | global_split          | 0.8701   | 0.1088  | 0.8912   | 1.0000  | 0.0000         | 0.0000    | 0.0097 | 0.0258     | 0.6220        |
+| `mbert_large_clean_fit_s42`     | rate_10pct  | length_mcp_2505_05084 | 0.8678   | 0.1157  | 0.8927   | 1.0000  | 0.0000         | 0.0042    | 0.0097 | 0.0258     | 0.6229        |
+| `mbert_large_clean_fit_s42`     | rate_10pct  | ss_mcp_h3a            | 0.8701   | 0.1088  | 0.8912   | 1.0000  | 0.0000         | 0.0000    | 0.0097 | 0.0258     | 0.6220        |
+| `mbert_large_clean_fit_s42`     | rate_10pct  | ps_wcp_h3b            | 0.8696   | 0.1092  | 0.8908   | 0.9241  | 0.1132         | 0.0000    | 0.0097 | 0.0258     | 0.6220        |
+| `mbert_large_clean_fit_s42`     | rate_10pct  | ss_wcp_full           | 0.8696   | 0.1092  | 0.8908   | 0.9241  | 0.1132         | 0.0000    | 0.0097 | 0.0258     | 0.6220        |
+| `mbert_large_para_aug_s1337`    | rate_100pct | global_split          | 0.4768   | 0.4975  | 0.5025   | 1.0000  | 0.0000         | 0.0000    | 0.0623 | 0.1193     | 0.4776        |
+| `mbert_large_para_aug_s1337`    | rate_100pct | length_mcp_2505_05084 | 0.4925   | 0.4793  | 0.5207   | 1.0000  | 0.0000         | 0.0000    | 0.0626 | 0.1193     | 0.4756        |
+| `mbert_large_para_aug_s1337`    | rate_100pct | ss_mcp_h3a            | 0.4768   | 0.4975  | 0.5025   | 1.0000  | 0.0000         | 0.0000    | 0.0623 | 0.1193     | 0.4776        |
+| `mbert_large_para_aug_s1337`    | rate_100pct | ps_wcp_h3b            | 0.7129   | 0.2150  | 0.7850   | 0.1167  | 0.6420         | 0.0000    | 0.0623 | 0.1193     | 0.4776        |
+| `mbert_large_para_aug_s1337`    | rate_100pct | ss_wcp_full           | 0.7129   | 0.2150  | 0.7850   | 0.1167  | 0.6420         | 0.0000    | 0.0623 | 0.1193     | 0.4776        |
+| `mbert_large_para_aug_s1337`    | rate_30pct  | global_split          | 0.7791   | 0.2117  | 0.7883   | 1.0000  | 0.0000         | 0.0000    | 0.0082 | 0.0374     | 0.7808        |
+| `mbert_large_para_aug_s1337`    | rate_30pct  | length_mcp_2505_05084 | 0.7829   | 0.2112  | 0.7963   | 1.0000  | 0.0000         | 0.0038    | 0.0082 | 0.0374     | 0.7809        |
+| `mbert_large_para_aug_s1337`    | rate_30pct  | ss_mcp_h3a            | 0.7791   | 0.2117  | 0.7883   | 1.0000  | 0.0000         | 0.0000    | 0.0082 | 0.0374     | 0.7808        |
+| `mbert_large_para_aug_s1337`    | rate_30pct  | ps_wcp_h3b            | 0.8079   | 0.1803  | 0.8197   | 0.7931  | 0.1886         | 0.0000    | 0.0082 | 0.0374     | 0.7808        |
+| `mbert_large_para_aug_s1337`    | rate_30pct  | ss_wcp_full           | 0.8079   | 0.1803  | 0.8197   | 0.7931  | 0.1886         | 0.0000    | 0.0082 | 0.0374     | 0.7808        |
+| `mbert_large_para_aug_s1337`    | rate_10pct  | global_split          | 0.8631   | 0.1324  | 0.8676   | 1.0000  | 0.0000         | 0.0000    | 0.0026 | 0.0176     | 0.8540        |
+| `mbert_large_para_aug_s1337`    | rate_10pct  | length_mcp_2505_05084 | 0.8655   | 0.1339  | 0.8745   | 1.0000  | 0.0000         | 0.0042    | 0.0026 | 0.0176     | 0.8539        |
+| `mbert_large_para_aug_s1337`    | rate_10pct  | ss_mcp_h3a            | 0.8631   | 0.1324  | 0.8676   | 1.0000  | 0.0000         | 0.0000    | 0.0026 | 0.0176     | 0.8540        |
+| `mbert_large_para_aug_s1337`    | rate_10pct  | ps_wcp_h3b            | 0.8650   | 0.1305  | 0.8695   | 0.9160  | 0.1163         | 0.0000    | 0.0026 | 0.0176     | 0.8540        |
+| `mbert_large_para_aug_s1337`    | rate_10pct  | ss_wcp_full           | 0.8650   | 0.1305  | 0.8695   | 0.9160  | 0.1163         | 0.0000    | 0.0026 | 0.0176     | 0.8540        |
+| `mbert_large_para_aug_s2026`    | rate_100pct | global_split          | 0.4564   | 0.5079  | 0.4921   | 1.0000  | 0.0000         | 0.0000    | 0.0730 | 0.1310     | 0.4425        |
+| `mbert_large_para_aug_s2026`    | rate_100pct | length_mcp_2505_05084 | 0.4707   | 0.4946  | 0.5054   | 1.0000  | 0.0000         | 0.0000    | 0.0728 | 0.1310     | 0.4443        |
+| `mbert_large_para_aug_s2026`    | rate_100pct | ss_mcp_h3a            | 0.4564   | 0.5079  | 0.4921   | 1.0000  | 0.0000         | 0.0000    | 0.0730 | 0.1310     | 0.4425        |
+| `mbert_large_para_aug_s2026`    | rate_100pct | ps_wcp_h3b            | 0.6336   | 0.2875  | 0.7125   | 0.1125  | 0.6360         | 0.0000    | 0.0730 | 0.1310     | 0.4425        |
+| `mbert_large_para_aug_s2026`    | rate_100pct | ss_wcp_full           | 0.6336   | 0.2875  | 0.7125   | 0.1125  | 0.6360         | 0.0000    | 0.0730 | 0.1310     | 0.4425        |
+| `mbert_large_para_aug_s2026`    | rate_30pct  | global_split          | 0.7721   | 0.2161  | 0.7839   | 1.0000  | 0.0000         | 0.0000    | 0.0097 | 0.0432     | 0.7758        |
+| `mbert_large_para_aug_s2026`    | rate_30pct  | length_mcp_2505_05084 | 0.7780   | 0.2144  | 0.7931   | 1.0000  | 0.0000         | 0.0038    | 0.0097 | 0.0432     | 0.7767        |
+| `mbert_large_para_aug_s2026`    | rate_30pct  | ss_mcp_h3a            | 0.7721   | 0.2161  | 0.7839   | 1.0000  | 0.0000         | 0.0000    | 0.0097 | 0.0432     | 0.7758        |
+| `mbert_large_para_aug_s2026`    | rate_30pct  | ps_wcp_h3b            | 0.8112   | 0.1724  | 0.8276   | 0.7665  | 0.1981         | 0.0000    | 0.0097 | 0.0432     | 0.7758        |
+| `mbert_large_para_aug_s2026`    | rate_30pct  | ss_wcp_full           | 0.8112   | 0.1724  | 0.8276   | 0.7665  | 0.1981         | 0.0000    | 0.0097 | 0.0432     | 0.7758        |
+| `mbert_large_para_aug_s2026`    | rate_10pct  | global_split          | 0.8592   | 0.1357  | 0.8643   | 1.0000  | 0.0000         | 0.0000    | 0.0028 | 0.0214     | 0.8699        |
+| `mbert_large_para_aug_s2026`    | rate_10pct  | length_mcp_2505_05084 | 0.8626   | 0.1367  | 0.8717   | 1.0000  | 0.0000         | 0.0042    | 0.0028 | 0.0214     | 0.8698        |
+| `mbert_large_para_aug_s2026`    | rate_10pct  | ss_mcp_h3a            | 0.8592   | 0.1357  | 0.8643   | 1.0000  | 0.0000         | 0.0000    | 0.0028 | 0.0214     | 0.8699        |
+| `mbert_large_para_aug_s2026`    | rate_10pct  | ps_wcp_h3b            | 0.8679   | 0.1265  | 0.8735   | 0.8992  | 0.1261         | 0.0000    | 0.0028 | 0.0214     | 0.8699        |
+| `mbert_large_para_aug_s2026`    | rate_10pct  | ss_wcp_full           | 0.8679   | 0.1265  | 0.8735   | 0.8992  | 0.1261         | 0.0000    | 0.0028 | 0.0214     | 0.8699        |
+| `mbert_large_para_aug_s42`      | rate_100pct | global_split          | 0.4371   | 0.5261  | 0.4739   | 1.0000  | 0.0000         | 0.0000    | 0.0807 | 0.1357     | 0.4057        |
+| `mbert_large_para_aug_s42`      | rate_100pct | length_mcp_2505_05084 | 0.4550   | 0.5118  | 0.4882   | 1.0000  | 0.0000         | 0.0000    | 0.0793 | 0.1357     | 0.4157        |
+| `mbert_large_para_aug_s42`      | rate_100pct | ss_mcp_h3a            | 0.4371   | 0.5261  | 0.4739   | 1.0000  | 0.0000         | 0.0000    | 0.0807 | 0.1357     | 0.4057        |
+| `mbert_large_para_aug_s42`      | rate_100pct | ps_wcp_h3b            | 0.6246   | 0.2936  | 0.7064   | 0.1139  | 0.6409         | 0.0000    | 0.0807 | 0.1357     | 0.4057        |
+| `mbert_large_para_aug_s42`      | rate_100pct | ss_wcp_full           | 0.6246   | 0.2936  | 0.7064   | 0.1139  | 0.6409         | 0.0000    | 0.0807 | 0.1357     | 0.4057        |
+| `mbert_large_para_aug_s42`      | rate_30pct  | global_split          | 0.7692   | 0.2191  | 0.7809   | 1.0000  | 0.0000         | 0.0000    | 0.0097 | 0.0357     | 0.7268        |
+| `mbert_large_para_aug_s42`      | rate_30pct  | length_mcp_2505_05084 | 0.7748   | 0.2185  | 0.7890   | 1.0000  | 0.0000         | 0.0038    | 0.0096 | 0.0357     | 0.7321        |
+| `mbert_large_para_aug_s42`      | rate_30pct  | ss_mcp_h3a            | 0.7692   | 0.2191  | 0.7809   | 1.0000  | 0.0000         | 0.0000    | 0.0097 | 0.0357     | 0.7268        |
+| `mbert_large_para_aug_s42`      | rate_30pct  | ps_wcp_h3b            | 0.7970   | 0.1886  | 0.8114   | 0.7621  | 0.2049         | 0.0000    | 0.0097 | 0.0357     | 0.7268        |
+| `mbert_large_para_aug_s42`      | rate_30pct  | ss_wcp_full           | 0.7970   | 0.1886  | 0.8114   | 0.7621  | 0.2049         | 0.0000    | 0.0097 | 0.0357     | 0.7268        |
+| `mbert_large_para_aug_s42`      | rate_10pct  | global_split          | 0.8649   | 0.1306  | 0.8694   | 1.0000  | 0.0000         | 0.0000    | 0.0024 | 0.0144     | 0.8313        |
+| `mbert_large_para_aug_s42`      | rate_10pct  | length_mcp_2505_05084 | 0.8658   | 0.1343  | 0.8741   | 1.0000  | 0.0000         | 0.0042    | 0.0023 | 0.0144     | 0.8365        |
+| `mbert_large_para_aug_s42`      | rate_10pct  | ss_mcp_h3a            | 0.8649   | 0.1306  | 0.8694   | 1.0000  | 0.0000         | 0.0000    | 0.0024 | 0.0144     | 0.8313        |
+| `mbert_large_para_aug_s42`      | rate_10pct  | ps_wcp_h3b            | 0.8685   | 0.1267  | 0.8733   | 0.8970  | 0.1328         | 0.0000    | 0.0024 | 0.0144     | 0.8313        |
+| `mbert_large_para_aug_s42`      | rate_10pct  | ss_wcp_full           | 0.8685   | 0.1267  | 0.8733   | 0.8970  | 0.1328         | 0.0000    | 0.0024 | 0.0144     | 0.8313        |
+| `zs_surprisal`                  | rate_100pct | global_split          | 0.8375   | 0.5161  | 1.5161   | 1.0000  | 0.0000         | 0.0000    | 0.3578 | 0.3409     | -0.0495       |
+| `zs_surprisal`                  | rate_100pct | length_mcp_2505_05084 | 0.8386   | 0.5089  | 1.5068   | 1.0000  | 0.0000         | 0.0000    | 0.3564 | 0.3409     | -0.0453       |
+| `zs_surprisal`                  | rate_100pct | ss_mcp_h3a            | 0.8375   | 0.5161  | 1.5161   | 1.0000  | 0.0000         | 0.0000    | 0.3578 | 0.3409     | -0.0495       |
+| `zs_surprisal`                  | rate_100pct | ps_wcp_h3b            | 0.8804   | 0.6368  | 1.6368   | 0.3369  | 0.4308         | 0.0000    | 0.3578 | 0.3409     | -0.0495       |
+| `zs_surprisal`                  | rate_100pct | ss_wcp_full           | 0.8804   | 0.6368  | 1.6368   | 0.3369  | 0.4308         | 0.0000    | 0.3578 | 0.3409     | -0.0495       |
+| `zs_surprisal`                  | rate_30pct  | global_split          | 0.8745   | 0.4832  | 1.4832   | 1.0000  | 0.0000         | 0.0000    | 0.2426 | 0.2938     | 0.1744        |
+| `zs_surprisal`                  | rate_30pct  | length_mcp_2505_05084 | 0.8761   | 0.4867  | 1.4837   | 1.0000  | 0.0000         | 0.0038    | 0.2425 | 0.2938     | 0.1745        |
+| `zs_surprisal`                  | rate_30pct  | ss_mcp_h3a            | 0.8745   | 0.4832  | 1.4832   | 1.0000  | 0.0000         | 0.0000    | 0.2426 | 0.2938     | 0.1744        |
+| `zs_surprisal`                  | rate_30pct  | ps_wcp_h3b            | 0.8781   | 0.4941  | 1.4941   | 0.9109  | 0.1117         | 0.0000    | 0.2426 | 0.2938     | 0.1744        |
+| `zs_surprisal`                  | rate_30pct  | ss_wcp_full           | 0.8781   | 0.4941  | 1.4941   | 0.9109  | 0.1117         | 0.0000    | 0.2426 | 0.2938     | 0.1744        |
+| `zs_surprisal`                  | rate_10pct  | global_split          | 0.8864   | 0.4726  | 1.4726   | 1.0000  | 0.0000         | 0.0000    | 0.2129 | 0.2782     | 0.2347        |
+| `zs_surprisal`                  | rate_10pct  | length_mcp_2505_05084 | 0.8881   | 0.4777  | 1.4749   | 1.0000  | 0.0000         | 0.0042    | 0.2130 | 0.2782     | 0.2342        |
+| `zs_surprisal`                  | rate_10pct  | ss_mcp_h3a            | 0.8864   | 0.4726  | 1.4726   | 1.0000  | 0.0000         | 0.0000    | 0.2129 | 0.2782     | 0.2347        |
+| `zs_surprisal`                  | rate_10pct  | ps_wcp_h3b            | 0.8843   | 0.4678  | 1.4678   | 0.9600  | 0.0732         | 0.0000    | 0.2129 | 0.2782     | 0.2347        |
+| `zs_surprisal`                  | rate_10pct  | ss_wcp_full           | 0.8843   | 0.4678  | 1.4678   | 0.9600  | 0.0732         | 0.0000    | 0.2129 | 0.2782     | 0.2347        |
 
 ![Figure 3: Selective-Classification AURC / Risk-Coverage and Defense Pareto Frontier Across Defenses](../../results/phase2/figures/fig3_defense_pareto.png)
 
@@ -850,12 +851,12 @@ Per the recorded P0-2 policy (`train_normalize: false`), training never applies 
 ## 6. Pillar 4 (H4): Early-Kill Gated Manifold Contraction Velocity
 
 - **Gate `P2-F6` (H4 Manifold Contraction Velocity Booster):** status `kill` (`p_raw=0.0010`, `p_holm=0.0050`, reason: `latency_unjustified_kill`).
-- **Execution Status:** `available=true`, `pilot_verdict=PILOT_PASS` — Evaluated on disjoint calib_vel (n=2000) -> eval_vel (n=6000).
-- **Pilot & Full Metrics:** Burst-1 pilot `AUROC=0.9281` (1,000-doc pilot contrasting `eval_esl` human essays against a RAID AI pool of clean and paraphrase rows sampled from `eval_vel`, confounding domain with class and overlapping the 6,000-doc `eval_vel` evaluation split); ESL FPR baseline `0.7953` vs. velocity-augmented `0.8013` (relative reduction `-0.0075`); single-pass RAID paraphrase `ECE_db` (stored under the `k2` keys) baseline `0.2305` vs. velocity-augmented `0.2374` (`vel - base = +0.0069`, relative reduction `-0.0301`, absolute gain `-0.0069`; `P2-F6` two-sided p-value tests this paraphrase `ECE_db` difference, so rejection on the archived run reflects an adverse worsening rather than a gain).
+- **Execution Status:** `available=true`, `pilot_verdict=PILOT_PASS` — Calibrated on source_id-disjoint calib_vel (n=2000) -> eval_vel (n=6000); Burst-1 1,000-doc pilot overlaps eval_vel.
+- **Pilot & Full Metrics:** Burst-1 pilot `AUROC=0.9281` (1,000-doc pilot contrasting `eval_esl` human essays against a RAID AI pool of clean and paraphrase rows sampled from `eval_vel`, confounding domain with class and overlapping the 6,000-doc `eval_vel` evaluation split, even though `calib_vel` is `source_id`-disjoint from `eval_vel`); in Stage W7, velocity-augmented D-QATS fits with `dose_targets=None` (unsupervised standardized RMS magnitude of `[v, s2, dppl]`, not a supervised dose regressor) and sets both 1%-FPR thresholds (`tau_base`, `tau_vel`) in-sample on `calib_vel`. On `eval_vel`, ESL FPR baseline `0.7953` vs. velocity-augmented `0.8013` (relative reduction `-0.0075`); single-pass RAID paraphrase `ECE_db` (stored in JSON under legacy `rel_k2_ece_reduction`/`abs_k2_ece_gain` keys) baseline `0.2305` vs. velocity-augmented `0.2374` (`vel - base = +0.0069`, relative reduction `-0.0301`, absolute gain `-0.0069`; `P2-F6` two-sided p-value tests this single-pass RAID paraphrase `ECE_db` difference, so rejection on the archived run reflects an adverse worsening rather than a gain).
 
-| Available | Pilot Verdict | Pilot AUROC | ESL FPR Base | ESL FPR Vel | Rel ESL Cut | Para ECE Base | Para ECE Vel | Rel k2 ECE Cut | Abs k2 ECE Gain |
-| --------- | ------------- | ----------- | ------------ | ----------- | ----------- | ------------- | ------------ | -------------- | --------------- |
-| true      | PILOT_PASS    | 0.9281      | 0.7953       | 0.8013      | -0.0075     | 0.2305        | 0.2374       | -0.0301        | -0.0069         |
+| Available | Pilot Verdict | Pilot AUROC | ESL FPR Base | ESL FPR Vel | Rel ESL Cut | Para ECE Base | Para ECE Vel | Rel 1-Pass RAID ECE Cut | Abs 1-Pass RAID ECE Gain |
+| --------- | ------------- | ----------- | ------------ | ----------- | ----------- | ------------- | ------------ | ----------------------- | ------------------------ |
+| true      | PILOT_PASS    | 0.9281      | 0.7953       | 0.8013      | -0.0075     | 0.2305        | 0.2374       | -0.0301                 | -0.0069                  |
 
 ![Figure 4: Authentic kev_fitted vs. Encoders, H4 Velocity Gate, and Dual Raw/NFKC Unicode Audit Diagnostics](../../results/phase2/figures/fig4_kev_and_h4_diagnostics.png)
 
