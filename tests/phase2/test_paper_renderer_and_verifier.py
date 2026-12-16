@@ -530,6 +530,7 @@ def _setup_workspace(tmp_path: Path, h4_killed: bool = False, short_fig_names: b
         "docs/RESULTS.md",
         "docs/prior-art.md",
         "docs/phase2/PREREGISTRATION_P2.md",
+        "docs/phase2/ARCHIVE_AUDIT.md",
         "docs/phase2/prior-art-addendum.md",
     ):
         p = tmp_path / rel
@@ -1222,12 +1223,21 @@ def test_committed_phase2_docs_match_renderer_verifier_and_manifest():
         f"{k42['h1_strata']['eval_clean_id']['auroc']:.4f}",
         f"{k42['h1_strata']['eval_clean_id']['ece_db']:.4f}",
         f"{m42['h2_survival']['by_calibrator']['dqats']['overall_ood_traj']['ece_db']:.4f}",
+        f"{m42['h3_conformal']['h3a_esl_fairness']['variants']['ss_mcp_h3a']['neg_ctrl_fpr']:.4f}",
+        f"{summary['gates']['P2-F4']['evidence']['ss_mcp_esl_vs_native_gap_signed']:+.4f}",
         f"{m42['h3_conformal']['h3a_esl_fairness']['variants']['ss_wcp_full']['worst_esl_fpr']:.4f}",
         f"{m42['h3_conformal']['h3b_shift_coverage']['rate_100pct']['variants']['ss_wcp_full']['aurc']:.4f}",
         f"{h4['pilot_auroc']:.4f}",
+        f"{summary['gates']['P2-F7']['evidence']['tracked_results_phase2_mb']:.2f}",
     ]
     for tok in expected_readme_tokens:
         assert tok in readme_txt, f"expected summary_p2.json metric {tok!r} in README.md"
+
+    # 3b. Cross-check signed gap, K=1 count, and P2-F7 sub-check separation in rendered paper_v2.md
+    paper_txt = (REPO_ROOT / "docs" / "phase2" / "paper_v2.md").read_text(encoding="utf-8")
+    assert f"{summary['gates']['P2-F4']['evidence']['ss_mcp_esl_vs_native_gap_signed']:+.4f}" in paper_txt
+    assert "`19` of `19` `SS-MCP` runs fall back to `K = 1`" in paper_txt
+    assert "`pure_numpy_core=true`" in paper_txt and "`storage_hygiene_ok=false`" in paper_txt
 
     # 4. Archived manifest_p2.json self-hash, summary SHA-256, and figure digests
     assert p_manifest.verify_manifest(manifest_path), "manifest_p2.json self-hash failed"

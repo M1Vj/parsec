@@ -86,6 +86,15 @@ def fmt_num(val: Any, decimals: int = 4) -> str:
     return f"{float(val):.{decimals}f}"
 
 
+def fmt_signed_num(val: Any, decimals: int = 4) -> str:
+    if not _is_finite_number(val):
+        return "n/a"
+    f = float(val)
+    if abs(f) < 0.5 * (10.0 ** (-decimals)):
+        return f"{0.0:.{decimals}f}"
+    return f"{f:+.{decimals}f}"
+
+
 def fmt_bool(val: Any) -> str:
     if isinstance(val, bool):
         return "true" if val else "false"
@@ -910,11 +919,48 @@ def build_template_context(
     f4_ev = _get_nested(gates, "P2-F4", "evidence") or {}
     sel_k = _get_nested(h3a_v, "ss_mcp_h3a", "p0_1_guard", "selected_k")
     ss_wcp_h3a = h3a_v.get("ss_wcp_full") or h3a_v.get("ps_wcp_h3b") or {}
+
+    def _signed_ref_gap(vdict: Any, ev_key: str) -> Any:
+        ev_val = f4_ev.get(ev_key)
+        if _is_finite_number(ev_val):
+            return float(ev_val)
+        if isinstance(vdict, dict):
+            w_esl = vdict.get("worst_esl_fpr")
+            r_fpr = _get_nested(vdict, "esl_disparity", "ref_fpr")
+            if _is_finite_number(w_esl) and _is_finite_number(r_fpr):
+                return float(w_esl) - float(r_fpr)
+            return _get_nested(vdict, "esl_disparity", "ref_gap")
+        return None
+
+    h3a_runs_evaluated = 0
+    h3a_k1_runs = 0
+    h3a_match_global_runs = 0
+    for rdata in runs.values():
+        r_h3a_v = _get_nested(rdata, "h3_conformal", "h3a_esl_fairness", "variants") or {}
+        ss_v = r_h3a_v.get("ss_mcp_h3a")
+        gs_v = r_h3a_v.get("global_split")
+        if isinstance(ss_v, dict):
+            h3a_runs_evaluated += 1
+            if _get_nested(ss_v, "p0_1_guard", "selected_k") == 1:
+                h3a_k1_runs += 1
+            if isinstance(gs_v, dict):
+                sw = ss_v.get("worst_esl_fpr")
+                gw = gs_v.get("worst_esl_fpr")
+                if _is_finite_number(sw) and _is_finite_number(gw) and abs(float(sw) - float(gw)) <= 1e-12:
+                    h3a_match_global_runs += 1
+
     ctx.update({
         "H3A_SELECTED_K": str(sel_k) if sel_k is not None else "n/a",
+        "H3A_RUNS_EVALUATED_COUNT": str(h3a_runs_evaluated),
+        "H3A_K1_RUNS_COUNT": str(h3a_k1_runs),
+        "H3A_MATCH_GLOBAL_WORST_ESL_COUNT": str(h3a_match_global_runs),
+        "H3A_P_COMPARATOR": str(f4_ev.get("p_comparator") or "global_split"),
         "H3A_GLOBAL_WORST_ESL_FPR": fmt_num(_get_nested(h3a_v, "global_split", "worst_esl_fpr")),
         "H3A_LENGTH_MCP_WORST_ESL_FPR": fmt_num(_get_nested(h3a_v, "length_mcp_2505_05084", "worst_esl_fpr")),
         "H3A_LENGTH_MCP_REF_GAP": fmt_num(_get_nested(h3a_v, "length_mcp_2505_05084", "esl_disparity", "ref_gap")),
+        "H3A_LENGTH_MCP_SIGNED_REF_GAP": fmt_signed_num(
+            _signed_ref_gap(h3a_v.get("length_mcp_2505_05084"), "length_mcp_esl_vs_native_gap_signed")
+        ),
         "H3A_LENGTH_MCP_NEG_CTRL_FPR": fmt_num(_get_nested(h3a_v, "length_mcp_2505_05084", "neg_ctrl_fpr")),
         "H3A_SS_MCP_WORST_ESL_FPR": fmt_num(
             f4_ev.get("worst_esl_fpr", _get_nested(h3a_v, "ss_mcp_h3a", "worst_esl_fpr"))
@@ -923,6 +969,15 @@ def build_template_context(
         "H3A_SS_MCP_REF_GROUP": str(_get_nested(h3a_v, "ss_mcp_h3a", "esl_disparity", "ref_group") or "n/a"),
         "H3A_SS_MCP_REF_FPR": fmt_num(_get_nested(h3a_v, "ss_mcp_h3a", "esl_disparity", "ref_fpr")),
         "H3A_SS_MCP_REF_GAP": fmt_num(_get_nested(h3a_v, "ss_mcp_h3a", "esl_disparity", "ref_gap")),
+        "H3A_SS_MCP_SIGNED_REF_GAP": fmt_signed_num(
+            _signed_ref_gap(h3a_v.get("ss_mcp_h3a"), "ss_mcp_esl_vs_native_gap_signed")
+        ),
+        "H3A_LOCNESS_NEG_CTRL_FPR": fmt_num(
+            _get_nested(h3a_v, "ss_mcp_h3a", "neg_ctrl_cohorts", "native_locness", "fpr")
+        ),
+        "H3A_RAID_AP_NEG_CTRL_FPR": fmt_num(
+            _get_nested(h3a_v, "ss_mcp_h3a", "neg_ctrl_cohorts", "raid_abstracts_poetry", "fpr")
+        ),
         "H3A_REL_GAP_REDUCTION": fmt_num(f4_ev.get("rel_gap_reduction")),
         "H3A_BEATS_LENGTH_MCP": fmt_bool(f4_ev.get("beats_length_mcp")),
         "H3A_CLEAN_AI_TPR_LOSS": fmt_num(f4_ev.get("clean_ai_tpr_loss")),
@@ -987,6 +1042,30 @@ def build_template_context(
         "H4_PARA_ECE_VEL": fmt_num(h4.get("para_ece_vel")),
         "H4_REL_K2_ECE_REDUCTION": fmt_num(h4.get("rel_k2_ece_reduction")),
         "H4_ABS_K2_ECE_GAIN": fmt_num(h4.get("abs_k2_ece_gain")),
+        "H4_PARA_ECE_PAIRED_DIFF": fmt_signed_num(
+            _get_nested(h4, "paired_diff_vel_minus_base_para_ece", "diff_point")
+            if _is_finite_number(_get_nested(h4, "paired_diff_vel_minus_base_para_ece", "diff_point"))
+            else (
+                float(h4["para_ece_vel"]) - float(h4["para_ece_base"])
+                if (_is_finite_number(h4.get("para_ece_vel")) and _is_finite_number(h4.get("para_ece_base")))
+                else None
+            )
+        ),
+    })
+
+    # P2-F7 sub-check tokens (separating passing core/preservation/test checks from storage hygiene)
+    f7_ev = _get_nested(gates, "P2-F7", "evidence") or {}
+    storage_limit_bytes = f7_ev.get("storage_limit_bytes")
+    storage_limit_mb = (float(storage_limit_bytes) / 1e6) if _is_finite_number(storage_limit_bytes) else 50.0
+    tracked_files = f7_ev.get("tracked_results_phase2_files")
+    ctx.update({
+        "P2_F7_PURE_NUMPY_OK": fmt_bool(f7_ev.get("pure_numpy_core")),
+        "P2_F7_PHASE1_CLEAN_OK": fmt_bool(f7_ev.get("phase1_frozen_clean")),
+        "P2_F7_PYTEST_OK": fmt_bool(f7_ev.get("pytest_passed")),
+        "P2_F7_STORAGE_OK": fmt_bool(f7_ev.get("storage_hygiene_ok")),
+        "P2_F7_TRACKED_MB": fmt_num(f7_ev.get("tracked_results_phase2_mb"), decimals=2),
+        "P2_F7_TRACKED_FILES": str(int(tracked_files)) if _is_finite_number(tracked_files) else "n/a",
+        "P2_F7_STORAGE_LIMIT_MB": fmt_num(storage_limit_mb, decimals=0),
     })
 
     # Generated GFM tables
