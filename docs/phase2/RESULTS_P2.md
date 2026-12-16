@@ -28,7 +28,7 @@ AI coding and research agents were heavily involved across ideation/literature r
 
 ## 1. Recorded-Protocol Falsification Gate Scorecard (`P2-F1`–`P2-F7`)
 
-- **Protocol Timing & Primary-Run Scope:** `PREREGISTRATION_P2.md` and `phase2_spec.yaml` record `2026-12-04`, but the repository imported protocol files and Phase 2 outputs together in commit `06cf1fa`; pre-execution timing is therefore recorded rather than independently proven. Single-run gates (`P2-F1`–`P2-F5`) evaluate `clean_fit` seed `42` (`mbert_large_clean_fit_s42`, `kev_fitted_clean_fit_s42`) as a code default (`_select_primary_run`), not fixed as the sole gate seed in `PREREGISTRATION_P2.md`.
+- **Protocol Timing & Primary-Run Scope:** `PREREGISTRATION_P2.md` and `phase2_spec.yaml` record `2026-12-04`, but the repository imported protocol files and Phase 2 outputs together in commit `06cf1fa`; pre-execution timing is therefore recorded rather than independently proven. Single-run gates (`P2-F1`–`P2-F5`) evaluate `clean_fit` seed `42` (`mbert_large_clean_fit_s42`, `kev_fitted_clean_fit_s42`) as a code default (`_select_primary_run`), not fixed as the sole gate seed in `PREREGISTRATION_P2.md`; within `P2-F1`, `clean_best_ece_db` (`0.0035`) uses the minimum across eligible non-barred models while its remaining metrics and p-value use primary seed `42`.
 - **Gate Tally:** `1` passed, `4` killed, `2` failed, `0` pending (`not_yet_run`).
 - **Holm-Bonferroni FWER ($\alpha_{\text{FWER}} = 0.05$) & Multiple-Testing Scope:** `4` of `5` primary gate-family two-sided tests reject (`p_holm` in the gate table below; covers only those five single-metric tests, not every sub-criterion or seed, and includes an adverse-direction rejection on `P2-F6`). In the pooled per-run diagnostic family (`114` tests), `0` reject automatically because `n_resamples=2000` imposes a minimum two-sided Monte Carlo floor of `0.0010` (step-down product `0.1139 > 0.05`).
 
@@ -43,13 +43,13 @@ AI coding and research agents were heavily involved across ideation/literature r
 | P2-F7 | Engineering & Phase 1 Preservation Gate       | fail   | engineering_check_failed                              | n/a    | n/a    |
 
 - **What each reported gate p-value actually tests:**
-  - `P2-F1`: two-sided `source_id`-clustered bootstrap difference in `ECE_db` (`eval_dipper_paraphrase` minus `eval_clean_id`) on `mbert_large_clean_fit_s42` (does not separately test `risk@1%FPR`).
+  - `P2-F1`: two-sided `source_id`-clustered bootstrap difference in `ECE_db` (`eval_dipper_paraphrase` minus `eval_clean_id`) on `mbert_large_clean_fit_s42` (does not separately test `risk@1%FPR`; `P2-F1`'s clean-calibration threshold checks `clean_best_ece_db=0.0035` as the minimum over eligible non-barred models rather than primary seed `42` alone).
   - `P2-F2`: threshold-only check on `kev_fitted_clean_fit_s42` vs. `mbert_large_clean_fit_s42` (no hypothesis test).
-  - `P2-F3`: two-sided `source_id`-clustered paired bootstrap difference in overall unseen OOD trajectory `ECE_db` (`D-QATS` minus `Global T-scaling`) on `mbert_large_clean_fit_s42` (does not test Brier, Static QATS, or monotonic abstention in the `5`-test gate family).
+  - `P2-F3`: two-sided `source_id`-clustered paired bootstrap difference in overall unseen OOD trajectory `ECE_db` (`D-QATS` minus `Global T-scaling`) on `mbert_large_clean_fit_s42` (Global T-scaling fits on clean `calib_fit` only vs. `calib_fit` $\cup$ `calib_traj` for D-QATS, so this test does not isolate dose conditioning alone; does not test Brier, Static QATS, or monotonic abstention in the `5`-test gate family).
   - `P2-F4`: two-sided `source_id`-clustered paired bootstrap difference in pooled ESL-only human FPR (`ss_mcp_h3a` minus `global_split`) on `mbert_large_clean_fit_s42` (identically zero under `K = 1`; no paired test against `length_mcp_2505_05084` is archived).
   - `P2-F5`: two-sided `source_id`-clustered paired bootstrap difference in selective-classification `AURC` (`ss_wcp_full` minus `MahalanobisOODGate`, both scored on shared D-QATS probabilities `p_for_h3`) on the 100%-shifted stream (`rate_100pct`) for `mbert_large_clean_fit_s42` (tests `rate_100pct` AURC only, not stream coverage).
   - `P2-F6`: two-sided `source_id`-clustered paired bootstrap difference in `eval_vel` paraphrase `ECE_db` (`vel - base = +0.0069`); when `vel - base > 0` (`+0.0069` on the archived run), rejection reflects a small adverse worsening of paraphrase `ECE_db`, not an improvement, and does not test ESL FPR.
-  - `P2-F7`: deterministic engineering and preservation checks (no hypothesis test).
+  - `P2-F7`: deterministic engineering and preservation checks (no hypothesis test; archived `pytest_passed=true` is a retrospective receipt added in `0bbd5da` without an archived test log, distinct from running `pytest` on the current checkout).
 
 ### 1.1 Complete Holm-Bonferroni Diagnostic Family
 
@@ -175,7 +175,7 @@ AI coding and research agents were heavily involved across ideation/literature r
 ## 2. Pillar 1 (H1): Scale Replication, Authentic `kev_fitted` & Dual Unicode Policy
 
 - **Gate `P2-F1` (H1a Scale Replication):** status `pass` (`p_raw=0.0010`, `p_holm=0.0050`, reason: `clean_calibrated_and_paraphrase_degradation_confirmed`).
-  - Best non-barred clean ID `ECE_db`: `0.0035`.
+  - `P2-F1` clean-calibration check (`clean_best_ece_db`): `0.0035` (minimum clean ID `ECE_db` across all eligible non-barred models; remaining `P2-F1` metrics and p-value use primary seed `42` below).
   - Primary `ModernBERT-large` (`mbert_large_clean_fit_s42`): clean ID `ECE_db=0.0040`, `AUROC=0.9991`, transferred `risk@1%FPR=0.0098`, `TPR@1%FPR=0.9892`; clean OOD `ECE_db=0.0049`, `TPR@1%FPR=0.9898`; unseen DIPPER paraphrase `ECE_db=0.2553`, transferred `risk@1%FPR=0.3082`, `TPR@1%FPR=0.6609`; MAGE OOD `ECE_db=0.2703`, `TPR@1%FPR=0.8440`.
 - **Gate `P2-F2` (H1b Authentic `kev_fitted`):** status `kill` (reason: `pointer_head_architectural_boundary`; threshold check on code-default seed-42 primary run; `s1337` clean `ECE_db=0.0045` and `s2026` clean `ECE_db=0.0220` clear `<= 0.05`).
   - Primary `kev_fitted` (`kev_fitted_clean_fit_s42`): clean ID `AUROC=0.9958`, `ECE_db=0.0527`, clean OOD `TPR@1%FPR=0.9673`, OOD TPR gap vs. `ModernBERT-large` (`mbert - kev`): `0.0225`.
@@ -288,8 +288,9 @@ Per the recorded P0-2 policy (`train_normalize: false`), training never applies 
 ## 3. Pillar 2 (H2): Bidirectional Multi-Dose Paraphrase Survival (k = 0 to 4) & D-QATS
 
 - **Gate `P2-F3` (H2 D-QATS):** status `kill` (`p_raw=0.0010`, `p_holm=0.0050`, reason: `dqats_kill_criterion_triggered`).
+- **Calibration-Split Scope & Same-Data Comparators:** Global T-scaling is fitted strictly on clean `calib_fit`, whereas D-QATS and the other recalibrators (`platt`, `dirichlet`, `isotonic`, `spline`, `static_qats`) are fitted on `calib_fit` $\cup$ `calib_traj`. The `0.2106` relative OOD `ECE_db` reduction vs. Global T-scaling is therefore not attributable solely to dose conditioning. On the same `calib_fit` $\cup$ `calib_traj` split, D-QATS (`0.2097`) improves `0.0222` over Static QATS (`0.2145`) while lagging shift-blind Platt (`0.1303`), spline (`0.1250`), and isotonic (`0.1268`) recalibration (as well as Dirichlet; see table below).
 - **Primary Run (`mbert_large_clean_fit_s42`) Cross-Paraphraser OOD Summary (`OLMo-2-7B` + `Mistral-7B-v0.3`):**
-  - Overall OOD trajectory `ECE_db`: Global T-scaling `0.2657` vs. Static QATS `0.2145` vs. D-QATS `0.2097` (relative reduction vs. Global T-scaling: `0.2106`; vs. Static QATS: `0.0222`).
+  - Overall OOD trajectory `ECE_db`: Global T-scaling (`calib_fit` only) `0.2657` vs. same-split (`calib_fit` $\cup$ `calib_traj`) Static QATS `0.2145`, Platt `0.1303`, spline `0.1250`, isotonic `0.1268`, and D-QATS `0.2097` (relative reduction vs. Global T-scaling: `0.2106`; vs. Static QATS: `0.0222`).
   - Overall OOD trajectory Brier: Global T-scaling `0.2713` vs. D-QATS `0.2169` (relative reduction: `0.2006`).
   - Dose transfer Spearman $\rho$: `0.1436`; clean ID `ECE_db` drift: `0.0799`; monotonic abstention at $k \in \{1, 2\}$ (`risk@cov0.8 < risk@cov1.0`): `true`.
   - D-QATS `ECE_db` by dose ($k = 0, 1, 2, 3, 4$): `0.0860` / `0.2280` / `0.2274` / `0.2280` / `0.2316` (Global T-scaling: `0.0047` / `0.2837` / `0.2929` / `0.3030` / `0.3120`).
@@ -848,9 +849,9 @@ Per the recorded P0-2 policy (`train_normalize: false`), training never applies 
 
 ## 6. Pillar 4 (H4): Early-Kill Gated Manifold Contraction Velocity
 
-- **Gate `P2-F6` (H4 Manifold Contraction Physics Booster):** status `kill` (`p_raw=0.0010`, `p_holm=0.0050`, reason: `latency_unjustified_kill`).
+- **Gate `P2-F6` (H4 Manifold Contraction Velocity Booster):** status `kill` (`p_raw=0.0010`, `p_holm=0.0050`, reason: `latency_unjustified_kill`).
 - **Execution Status:** `available=true`, `pilot_verdict=PILOT_PASS` — Evaluated on disjoint calib_vel (n=2000) -> eval_vel (n=6000).
-- **Pilot & Full Metrics:** Burst-1 pilot `AUROC=0.9281`; ESL FPR baseline `0.7953` vs. velocity-augmented `0.8013` (relative reduction `-0.0075`); paraphrase `ECE_db` baseline `0.2305` vs. velocity-augmented `0.2374` (`vel - base = +0.0069`, relative reduction `-0.0301`, absolute gain `-0.0069`; `P2-F6` two-sided p-value tests this paraphrase `ECE_db` difference, so rejection on the archived run reflects an adverse worsening rather than a gain).
+- **Pilot & Full Metrics:** Burst-1 pilot `AUROC=0.9281` (1,000-doc pilot contrasting `eval_esl` human essays against a RAID AI pool of clean and paraphrase rows sampled from `eval_vel`, confounding domain with class and overlapping the 6,000-doc `eval_vel` evaluation split); ESL FPR baseline `0.7953` vs. velocity-augmented `0.8013` (relative reduction `-0.0075`); single-pass RAID paraphrase `ECE_db` (stored under the `k2` keys) baseline `0.2305` vs. velocity-augmented `0.2374` (`vel - base = +0.0069`, relative reduction `-0.0301`, absolute gain `-0.0069`; `P2-F6` two-sided p-value tests this paraphrase `ECE_db` difference, so rejection on the archived run reflects an adverse worsening rather than a gain).
 
 | Available | Pilot Verdict | Pilot AUROC | ESL FPR Base | ESL FPR Vel | Rel ESL Cut | Para ECE Base | Para ECE Vel | Rel k2 ECE Cut | Abs k2 ECE Gain |
 | --------- | ------------- | ----------- | ------------ | ----------- | ----------- | ------------- | ------------ | -------------- | --------------- |
@@ -863,7 +864,7 @@ Per the recorded P0-2 policy (`train_normalize: false`), training never applies 
 ## 7. Engineering Gate (`P2-F7`) & Automated Verification
 
 - **Gate `P2-F7` (Engineering & Phase 1 Preservation):** status `fail` (reason: `engineering_check_failed`).
-  - **Passing sub-checks:** pure-NumPy core AST check (`pure_numpy_core=true`), frozen Phase 1 preservation (`phase1_frozen_clean=true`), and offline test suite (`pytest_passed=true`).
+  - **Archived Passing Sub-Checks & Retrospective `pytest` Receipt:** pure-NumPy core AST check (`pure_numpy_core=true`), frozen Phase 1 preservation (`phase1_frozen_clean=true`), and `pytest_passed=true`. The archived `pytest` receipt (`rc=0`) was added retrospectively in commit `0bbd5da` without an archived test log and is distinct from running `pytest` directly on the current checkout (a fresh CLI `w7_run_analysis.py` rerun fails closed with `pytest` unverified).
   - **Failing sub-check (storage hygiene):** `storage_hygiene_ok=false`. Tracked files under `results/phase2/` total `329.65` MB across `50` files (the 23 `.npz` prediction archives alone total `320.3` MB), exceeding the recorded `50` MB limit. The original implementation assumed both storage and test success; the corrected gate requires measured evidence for each condition.
 - **Deterministic Re-Render & Strict Number Audit:**
 
