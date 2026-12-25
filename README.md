@@ -6,12 +6,9 @@
 [![Protocol: Recorded](https://img.shields.io/badge/protocol-recorded-2ea44f.svg)](docs/phase2/PREREGISTRATION_P2.md)
 [![Citation: CFF](https://img.shields.io/badge/citation-CITATION.cff-orange.svg)](CITATION.cff)
 
-**One sentence:** detection papers report accuracy and AUROC, which hide the only
-two properties that decide whether a detector is safe to deploy — whether its
-probabilities mean anything, and whether it knows when to abstain. PARSEC
-measures both under paraphrase attack, at a matched false-positive rate, on open
-corpora, with open (Apache-2.0) calibrated decision heads and shift-aware
-conformal abstention.
+**[Read the Phase 2 paper](docs/phase2/paper_v2.md)** · [Results](docs/phase2/RESULTS_P2.md) · [Archive audit](docs/phase2/ARCHIVE_AUDIT.md) · [Phase 1 paper](docs/paper/paper.md)
+
+Can an AI-text detector calibrated to flag 1% of human writing maintain that rate on student essays? In the primary ModernBERT-large run, it flagged over 94% of human essays in both the worst-affected English-learner group and the native-writing reference group. The paper examines why aggregate calibration scores can hide this failure.
 
 ---
 
