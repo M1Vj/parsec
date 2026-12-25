@@ -204,11 +204,16 @@ abstention mechanism degrade more slowly than point accuracy?
 
 ## Reproducible Quickstart
 
-### 1. Offline Development & Full Test Suite (Zero Downloads, Pure-NumPy Core)
+### 1. Offline development and full test suite
 
-Use Python 3.10+ from the repository root in a fresh virtual environment:
+Use a full Git clone and Python 3.10+. The rendered paper and summary are directly
+readable. For the tests and archive audit, restore the 23 prediction files from
+commit `7b6f02e` with the command below. It checks each SHA-256 digest before
+installing missing files and refuses to overwrite local changes. Allow 321 MB of
+free space. A source ZIP or shallow clone alone lacks the archived blobs.
 
 ```bash
+python3 experiments/phase2/restore_predictions.py
 python3 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
 .venv/bin/python -m pytest             # Gate F5 + P2-F7 test/pure-NumPy sub-checks: must exit 0
@@ -334,7 +339,7 @@ is not a constant-memory archive scanner.
 - **Phase 1 compute reference** (per campaign runbook): Colab Tesla T4 at 1.19 units/hour;
   reported lane spend ~1.9 h wall ≈ 2.3 units (units derived from measured wall).
 - **Phase 2 compute budget & observed execution** (recorded in [`configs/phase2/phase2_spec.yaml`](configs/phase2/phase2_spec.yaml)):
-  Tracked files under `results/phase2/` total `329.65 MB` across `50` files (the `23` prediction archives alone occupy `320.3 MB`), exceeding the recorded `50 MB` limit, so engineering gate `P2-F7` fails on storage size while its pure-NumPy core, frozen Phase 1 preservation, and retrospectively recorded `pytest` receipt (added in `0bbd5da` without an archived test log; distinct from running `pytest` on the current checkout) are marked passing. The archives remain available for reproduction. See [the Phase 2 limitations](docs/phase2/paper_v2.md) for the recorded deviations.
+  At the archived checkpoint, tracked files under `results/phase2/` totaled `329.65 MB` across `50` files (the `23` prediction archives alone occupy `320.3 MB`), exceeding the recorded `50 MB` limit, so engineering gate `P2-F7` fails on storage size while its pure-NumPy core, frozen Phase 1 preservation, and retrospectively recorded `pytest` receipt (added in `0bbd5da` without an archived test log; distinct from running `pytest` on the current checkout) are marked passing. The current tree tracks 9,320,482 bytes in that directory. This packaging change preserves both the original Git objects and the failed historical verdict. See [the Phase 2 limitations](docs/phase2/paper_v2.md) for the recorded deviations.
 - **Recommended entry order:**
   - Phase 1 (frozen): this README → [`PREREGISTRATION.md`](PREREGISTRATION.md) §1–§2 → [`docs/RESULTS.md`](docs/RESULTS.md) → [`docs/paper/paper.md`](docs/paper/paper.md).
   - Phase 2 (`PARSEC-v2`): this README → [`docs/phase2/PREREGISTRATION_P2.md`](docs/phase2/PREREGISTRATION_P2.md) → [`docs/phase2/prior-art-addendum.md`](docs/phase2/prior-art-addendum.md) → [`docs/phase2/RESULTS_P2.md`](docs/phase2/RESULTS_P2.md) → [`docs/phase2/paper_v2.md`](docs/phase2/paper_v2.md).

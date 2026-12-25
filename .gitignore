@@ -20,7 +20,8 @@ htmlcov/
 uv.lock
 
 # Phase 2 heavy artifacts: raw embeddings, model checkpoints, and ephemeral scratch.
-# Only compact float32 logits, PCA-32 projections, manifests, tables, and figures (< 50 MB) are committed.
+# Restore the 23 digest-pinned prediction files from Git history for offline analysis.
+results/phase2/predictions/*.npz
 results/phase2/embeddings/
 results/phase2/checkpoints/
 results/phase2/scratch/

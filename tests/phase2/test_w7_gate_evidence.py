@@ -529,12 +529,15 @@ def test_recompute_affected_gate_verdicts_on_archived_repo_summary_readonly():
     assert f4["evidence"]["rel_gap_reduction"] == pytest.approx(0.0)
     assert f4["p_holm"] == pytest.approx(1.0)
 
-    # P2-F7: fails closed on unverified pytest and >50MB tracked results/phase2/
+    # P2-F7: archived failure remains separate from current storage and unverified pytest
     f7 = out["gates"]["P2-F7"]
     assert f7["status"] == "fail"
     assert f7["evidence"]["pure_numpy_core"] is True
     assert f7["evidence"]["phase1_frozen_clean"] is True
     assert f7["evidence"]["pytest_passed"] is False
     assert f7["evidence"]["pytest_status"] == "unverified"
-    assert f7["evidence"]["storage_hygiene_ok"] is False
-    assert f7["evidence"]["tracked_results_phase2_bytes"] > w7.PHASE2_STORAGE_LIMIT_BYTES
+    archived = json.loads(summary_path.read_bytes())["gates"]["P2-F7"]
+    assert archived["status"] == "fail"
+    assert archived["evidence"]["tracked_results_phase2_bytes"] > w7.PHASE2_STORAGE_LIMIT_BYTES
+    assert f7["evidence"]["storage_hygiene_ok"] is True
+    assert 0 < f7["evidence"]["tracked_results_phase2_bytes"] < w7.PHASE2_STORAGE_LIMIT_BYTES

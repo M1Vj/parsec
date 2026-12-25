@@ -1,5 +1,7 @@
 # PARSEC Phase 2 — Offline Archive Audit Supplement (`@0bbd5da`)
 
+Before running this audit in a full clone, run `python3 experiments/phase2/restore_predictions.py` from the repository root. The [restore script](../../experiments/phase2/restore_predictions.py) verifies the frozen manifest and all 23 inputs from local Git history. Only the working copies of the prediction files are ignored. The tracked Phase 2 results now occupy 9,320,482 bytes in 27 files. Git history still contains the original blobs, so the change reduces the checked-out tree and does not reduce a full clone's history or reverse P2-F7.
+
 The [offline audit](../../experiments/phase2/audit_archive_p2.py) reads the summary, manifest and `metadata_json` headers of 23 prediction archives. It does not reload the prediction arrays or repeat training. The archived files have the following SHA-256 digests.
 
 | Input | SHA-256 |

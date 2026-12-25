@@ -119,6 +119,9 @@ jobs:
           parsec-report --help
           parsec-report-v2 --help
 
+      - name: Restore and verify frozen prediction inputs from local history
+        run: python experiments/phase2/restore_predictions.py
+
       - name: Run Phase 1 + Phase 2 pytest suite
         run: pytest tests/ -q --tb=short
 

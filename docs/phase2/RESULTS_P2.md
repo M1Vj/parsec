@@ -866,7 +866,8 @@ Per the recorded P0-2 policy (`train_normalize: false`), training never applies 
 
 - **Gate `P2-F7` (Engineering & Phase 1 Preservation):** status `fail` (reason: `engineering_check_failed`).
   - **Archived Passing Sub-Checks & Retrospective `pytest` Receipt:** pure-NumPy core AST check (`pure_numpy_core=true`), frozen Phase 1 preservation (`phase1_frozen_clean=true`), and `pytest_passed=true`. The archived `pytest` receipt (`rc=0`) was added retrospectively in commit `0bbd5da` without an archived test log and is distinct from running `pytest` directly on the current checkout (a fresh CLI `w7_run_analysis.py` rerun fails closed with `pytest` unverified).
-  - **Failing sub-check (storage hygiene):** `storage_hygiene_ok=false`. Tracked files under `results/phase2/` total `329.65` MB across `50` files (the 23 `.npz` prediction archives alone total `320.3` MB), exceeding the recorded `50` MB limit. The original implementation assumed both storage and test success; the corrected gate requires measured evidence for each condition.
+  - **Failing sub-check (storage hygiene):** `storage_hygiene_ok=false`. At the archived checkpoint, tracked files under `results/phase2/` totaled `329.65` MB across `50` files (the 23 `.npz` prediction archives alone total `320.3` MB), exceeding the recorded `50` MB limit. The original implementation assumed both storage and test success; the corrected gate requires measured evidence for each condition.
+- **Current distribution.** The prediction files remain in Git history at `7b6f02e`. In a full clone, run `python3 experiments/phase2/restore_predictions.py` before the archive audit or a fresh analysis. The script verifies all 23 SHA-256 digests. The smaller current tree leaves the historical decision unchanged.
 - **Deterministic Re-Render & Strict Number Audit:**
 
 ```bash
