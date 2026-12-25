@@ -10,10 +10,33 @@ readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
 authors = [{ name = "Vj Mabansag" }]
+keywords = [
+  "ai-generated-text-detection",
+  "calibration",
+  "conformal-prediction",
+  "selective-classification",
+  "paraphrase-robustness",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = ["numpy>=1.24"]
+
+[project.urls]
+Homepage = "https://github.com/M1Vj/parsec"
+Repository = "https://github.com/M1Vj/parsec"
+Issues = "https://github.com/M1Vj/parsec/issues"
 
 [project.scripts]
 parsec-report = "parsec.cli:main"
+parsec-report-v2 = "parsec.report_p2:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "PyYAML>=6"]

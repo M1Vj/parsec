@@ -24,7 +24,28 @@ bootstrap
 Only ``numpy`` is required at runtime.
 """
 
-from parsec import bootstrap, calibration, conformal, metrics
+from parsec import (
+    bootstrap,
+    calibration,
+    calibrators,
+    conformal,
+    dqats,
+    metrics,
+    report_p2,
+    shift_conformal,
+    ss_wcp,
+)
 
 __version__ = "0.1.0"
-__all__ = ["bootstrap", "calibration", "conformal", "metrics", "__version__"]
+__all__ = [
+    "bootstrap",
+    "calibration",
+    "conformal",
+    "metrics",
+    "calibrators",
+    "dqats",
+    "shift_conformal",
+    "ss_wcp",
+    "report_p2",
+    "__version__",
+]

@@ -1,0 +1,75 @@
+{
+  "files": {
+    "calib_traj_roots.parquet": {
+      "rows": 600,
+      "sha256": "3b543f7d60d31332a0971dd016fcd1c0eb2fcadca41bc74823477b6f008bd419"
+    },
+    "esl_p2_spine.parquet": {
+      "components": {
+        "bea2019": {
+          "rows": 6650,
+          "skipped_null_replacements": 1810
+        },
+        "ellipse": {
+          "rows": 6482,
+          "test": 2571,
+          "train": 3911
+        },
+        "persuade2": {
+          "ell": 1000,
+          "native": 4000
+        }
+      },
+      "rows": 18132,
+      "sha256": "4cd98b43abdb9636b6c187112459103611241285ddb1055c0fe79d5e1c60333e"
+    },
+    "eval_traj_roots.parquet": {
+      "rows": 1400,
+      "sha256": "ce948ab5cee363330f83f91a3e03871f295abf24c28cbe60dbe3589dbe94d11d"
+    },
+    "mage_10k.parquet": {
+      "rows": 10000,
+      "sha256": "54f7593c6e9e02371f8cbe596d4ff3c445f7ef5eb97444d91c913a56d9b0fb4d",
+      "y0_count": 5000,
+      "y1_count": 5000
+    },
+    "para_aug_roots.parquet": {
+      "rows": 2000,
+      "sha256": "2602365407168a3e6f2dab7ee04b708d2093820315a16a2b9a7aacf9f01aa4fc"
+    },
+    "raid_p2_spine.parquet": {
+      "bucket_counts": {
+        "calib_conf": 8856,
+        "calib_fit": 6084,
+        "eval": 32190,
+        "fit": 15138
+      },
+      "eval_neg_counts": {
+        "clean_human": 3345,
+        "native_academic_clean_human": 916,
+        "non_paraphrase_human": 4000,
+        "paraphrase_human": 3345
+      },
+      "rows": 62268,
+      "sha256": "86d08a2c2a1ca993232e3211cc5b3b5adf2d7dae069f13dcef6df856160e0ee8"
+    },
+    "vel_roots.parquet": {
+      "by_split": {
+        "calib_vel": 2000,
+        "eval_vel": 6000
+      },
+      "by_stratum": {
+        "calib_clean": 2000,
+        "eval_clean_raid": 2000,
+        "eval_esl": 1500,
+        "eval_native_ctrl": 500,
+        "eval_paraphrase": 2000
+      },
+      "rows": 8000,
+      "sha256": "14a00d1e95aa401325487269e8622fb687b1c36fb601a36bd259d0fbd6f24008"
+    }
+  },
+  "seed_data": 20261204,
+  "stage": "W1",
+  "updated_at_utc": "2026-12-04T13:07:08.745268+00:00"
+}

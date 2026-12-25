@@ -1,0 +1,117 @@
+{
+  "all_blocking_checks_passed": true,
+  "checks": {
+    "desklib": {
+      "elapsed_sec": 15.41,
+      "ok": true,
+      "probs_ai_first_2_human_last_2": [
+        0.99998,
+        0.99994,
+        0.97085,
+        0.97214
+      ],
+      "repo": "desklib/ai-text-detector-v1.01"
+    },
+    "encoders_and_qwen25_tok": {
+      "deberta_large": {
+        "amp_dtype": "torch.bfloat16",
+        "bench_100_steps_sec_bs4_seq384": 207.05,
+        "elapsed_sec": 28.18,
+        "ok": true,
+        "shape": [
+          4,
+          2
+        ]
+      },
+      "mbert_large": {
+        "amp_dtype": "torch.bfloat16",
+        "elapsed_sec": 17.95,
+        "ok": true,
+        "shape": [
+          4,
+          2
+        ]
+      },
+      "ok": true,
+      "qwen25_tokenizers": {
+        "base_sha16": "c0382117ea329cdf",
+        "expected_sha16": "c0382117ea329cdf",
+        "instruct_sha16": "c0382117ea329cdf",
+        "ok": true
+      }
+    },
+    "kev_authentic": {
+      "elapsed_sec": 33.48,
+      "load_mode": "AuthenticKevWrapper(Qwen3.5-0.8B-Base+PointerHead)",
+      "matched_lora_targets": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj",
+        "in_proj_qkv",
+        "in_proj_z",
+        "in_proj_a",
+        "in_proj_b",
+        "out_proj"
+      ],
+      "n_trainable_params": 11347456,
+      "ok": true,
+      "tokens_per_sec": 1015.7,
+      "train_step_loss": 1.19892,
+      "z_diff_sample": [
+        -15.0249,
+        -16.0439,
+        -31.1416,
+        -30.9597
+      ]
+    },
+    "packages": {
+      "failures": [],
+      "install_log_tail": "ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\nydf 0.15.0 requires protobuf<7.0.0,>=5.29.1, but you have protobuf 7.36.2 which is incompatible.\n",
+      "ok": true,
+      "requested_install": [
+        "torchao>=0.18",
+        "protobuf>=7.36.1"
+      ],
+      "versions": {
+        "datasets": "4.8.5",
+        "peft": "0.22.0",
+        "protobuf": "7.36.2",
+        "pyarrow": "23.0.1",
+        "sentencepiece": "0.2.3",
+        "torchao": "0.18.0",
+        "transformers": "5.24.0"
+      }
+    },
+    "radar": {
+      "elapsed_sec": 8.78,
+      "id2label": null,
+      "mean_p_ai_on_ai": 0.99854,
+      "mean_p_ai_on_human": 0.97286,
+      "ok": true,
+      "p_ai_inverted_fix": [
+        0.99835,
+        0.99874,
+        0.99659,
+        0.94913
+      ],
+      "polarity_verified": true,
+      "repo": "TrustSafeAI/RADAR-Vicuna-7B"
+    },
+    "torch_gpu": {
+      "bf16_supported": true,
+      "cuda_available": true,
+      "gpu_name": "Tesla T4",
+      "ok": true,
+      "torch_ge_2_6": true,
+      "torch_version": "2.14.1+cu130",
+      "vram_gb": 14.56
+    }
+  },
+  "env_mode": "train",
+  "stage": "W0",
+  "timestamp_utc": "2026-12-04T12:28:36.198253+00:00"
+}

@@ -1,0 +1,320 @@
+# PARSEC Phase 2 (v2) — Pre-Registered Experimental Specification
+# Canonical constants locked prior to GPU allocation or experimental execution.
+# Authoritative source: PARSEC Phase 2 v2 Pre-Registered Proposal (2026-12-04).
+
+version: 2
+protocol_date: "2026-12-04"
+project: "parsec-phase2"
+
+seeds:
+  seed_data: 20261204
+  seeds_model: [42, 1337, 2026]
+  bootstrap_seed: 0
+  bootstrap_resamples: 2000
+  bootstrap_alpha: 0.05
+
+# Balanced 7 Train (4 Chat + 3 Base) vs 4 Strictly Held-Out OOD (2 Chat + 2 Base)
+# Mistral family is strictly held out in OOD.
+raid:
+  hf_repo: "liamdugan/raid"
+  config: "raid"
+  split: "train"
+  pinned_revision: "865cac74188466cb0c3b7574a10204007b57a459"
+  group_key: "source_id"
+  generators:
+    human: "human"
+    train_ai:
+      - "chatgpt"
+      - "llama-chat"
+      - "mpt-chat"
+      - "cohere-chat"
+      - "gpt2"
+      - "mpt"
+      - "cohere"
+    train_ai_chat: ["chatgpt", "llama-chat", "mpt-chat", "cohere-chat"]
+    train_ai_base: ["gpt2", "mpt", "cohere"]
+    ood_ai:
+      - "gpt4"
+      - "mistral-chat"
+      - "gpt3"
+      - "mistral"
+    ood_ai_chat: ["gpt4", "mistral-chat"]
+    ood_ai_base: ["gpt3", "mistral"]
+  domains:
+    - "abstracts"
+    - "books"
+    - "news"
+    - "poetry"
+    - "recipes"
+    - "reddit"
+    - "reviews"
+    - "wiki"
+  native_academic_control_domains:
+    - "abstracts"
+    - "poetry"
+  attacks:
+    clean: "none"
+    paraphrase: "paraphrase"
+    non_paraphrase:
+      - "alternative_spelling"
+      - "article_deletion"
+      - "homoglyph"
+      - "insert_paragraphs"
+      - "number"
+      - "perplexity_misspelling"
+      - "synonym"
+      - "upper_lower"
+      - "whitespace"
+      - "zero_width_space"
+    all_12:
+      - "none"
+      - "alternative_spelling"
+      - "article_deletion"
+      - "homoglyph"
+      - "insert_paragraphs"
+      - "number"
+      - "paraphrase"
+      - "perplexity_misspelling"
+      - "synonym"
+      - "upper_lower"
+      - "whitespace"
+      - "zero_width_space"
+
+splits:
+  # Strict 4-way source_id-disjoint bucket boundaries on deterministic hash u in [0, 1)
+  # P0-1 fix: RAID train.csv has ~13,371 unique human documents (1 clean human row per source_id).
+  # Partitioning unique source_ids as 37.5% / 15.0% / 22.5% / 25.0% guarantees:
+  #   - fit: ~5,014 unique clean human + 2:1 balanced AI (~15,000 clean rows, class-weighted loss)
+  #   - calib_fit: ~2,005 unique clean human + 2:1 AI (~6,000 rows)
+  #   - calib_conf: ~3,008 unique clean human + 2:1 AI (~9,000 rows -> >=250 human/stratum for K in {4,6})
+  #   - eval: ~3,343 unique clean human -> n_neg >= 2,000 per primary eval stratum
+  bucket_fractions:
+    fit: 0.375
+    calib_fit: 0.150
+    calib_conf: 0.225
+    eval: 0.250
+  ai_to_human_ratio_clean: 2.0
+  fit_loss_class_weighting: "inverse_frequency"
+  unicode_normalization_policy:
+    # P0-2 (arXiv:2610.00883 DeBERTa-ConPara): normalizing during training collapses 35.4% of RAID
+    # into exact duplicates of clean siblings. We ALWAYS train on raw text and report BOTH raw and
+    # inference-normalized (NFKC + zero-width stripped) eval metrics on homoglyph & zero_width_space.
+    train_normalize: false
+    eval_dual_raw_and_nfkc_attacks: ["homoglyph", "zero_width_space"]
+  sizes:
+    fit_unique_human_approx: 5000
+    calib_fit_unique_human_approx: 2000
+    calib_conf_unique_human_approx: 3000
+    eval_unique_human_approx: 3340
+    calib_traj: 600
+    eval_traj: 1400
+    para_aug_roots: 2000
+    calib_vel: 2000
+    eval_vel: 6000
+    mage_eval: 10000
+    persuade_native: 4000
+    persuade_ell: 1000
+  min_neg_per_primary_eval_stratum: 2000
+  eval_stratum_targets:
+    clean_human: 4000
+    clean_id_ai: 4000
+    clean_ood_ai: 4000
+    paraphrase_human: 4000
+    paraphrase_id_ai: 3500
+    paraphrase_ood_ai: 3000
+    non_paraphrase_human: 4000
+    non_paraphrase_id_ai: 3500
+    non_paraphrase_ood_ai: 3500
+
+sources:
+  raid:
+    hf_repo: "liamdugan/raid"
+    license: "MIT"
+    gated: false
+  bea2019_wi_locness:
+    url: "https://www.cl.cam.ac.uk/research/nl/bea2019st/data/wi+locness_v2.1.bea19.tar.gz"
+    format: "essay_jsonl"
+    json_members:
+      - "wi+locness/json/A.train.json"
+      - "wi+locness/json/A.dev.json"
+      - "wi+locness/json/B.train.json"
+      - "wi+locness/json/B.dev.json"
+      - "wi+locness/json/C.train.json"
+      - "wi+locness/json/C.dev.json"
+      - "wi+locness/json/N.dev.json"
+    skip_null_replacements: true
+    expected_null_spans_approx: 1831
+  ellipse:
+    github_repo: "scrosseye/ELLIPSE-Corpus"
+    train_url: "https://raw.githubusercontent.com/scrosseye/ELLIPSE-Corpus/main/ELLIPSE_Final_github_train.csv"
+    test_zip_url: "https://raw.githubusercontent.com/scrosseye/ELLIPSE-Corpus/main/ELLIPSE_Final_github_test.zip"
+    test_zip_password: "ellipse_test"
+    analytic_columns:
+      - "Overall"
+      - "Cohesion"
+      - "Syntax"
+      - "Vocabulary"
+      - "Phraseology"
+      - "Grammar"
+      - "Conventions"
+  persuade2:
+    hf_repo: "nlpatunt/D_persuade_2"
+    text_column: "full_text"
+    ell_column: "ell_status"
+    native_value: "No"
+    ell_value: "Yes"
+    gated: false
+  mage:
+    hf_repo: "yaful/MAGE"
+    license: "Apache-2.0"
+    gated: false
+
+models:
+  mbert_large:
+    hf_repo: "answerdotai/ModernBERT-large"
+    dtype: "bfloat16"
+    max_length: 1024
+    regimes:
+      clean_fit: [42, 1337, 2026]
+      para_aug: [42, 1337, 2026]
+  deberta_large:
+    hf_repo: "microsoft/deberta-v3-large"
+    dtype: "bfloat16"
+    max_length: 512
+    epochs: 2
+    batch_size: 16
+    grad_accum: 2
+    regimes:
+      clean_fit: [42, 1337, 2026]
+      para_aug: [42]
+  kev_fitted:
+    kev_repo: "jaredpalmer/kev-0.8b"
+    kev_git_url: "https://github.com/jaredpalmer/kev.git"
+    base_hf_repo: "Qwen/Qwen3.5-0.8B-Base"
+    dtype: "bfloat16"
+    max_length: 1024
+    pointer_head_dims: [1024, 256]
+    lora:
+      r: 16
+      alpha: 32
+      dropout: 0.05
+      target_modules:
+        - "q_proj"
+        - "k_proj"
+        - "v_proj"
+        - "o_proj"
+        - "gate_proj"
+        - "up_proj"
+        - "down_proj"
+        - "in_proj_qkv"
+        - "in_proj_z"
+        - "in_proj_a"
+        - "in_proj_b"
+        - "out_proj"
+    regimes:
+      clean_fit: [42, 1337, 2026]
+      para_aug: [42, 1337, 2026]
+  zs_surprisal:
+    base_hf_repo: "Qwen/Qwen2.5-1.5B"
+    instruct_hf_repo: "Qwen/Qwen2.5-1.5B-Instruct"
+    expected_tokenizer_sha256_prefix16: "c0382117ea329cdf"
+    max_length: 1024
+    dtype: "bfloat16"
+  ext_desklib:
+    hf_repo: "desklib/ai-text-detector-v1.01"
+    custom_loader: "DesklibAIDetectionModel"
+    max_length: 768
+    trained_on_raid: true
+    barred_from_raid_ood_claims: true
+  ext_radar:
+    hf_repo: "TrustSafeAI/RADAR-Vicuna-7B"
+    max_length: 512
+    inverted_label_index_ai: 0
+    inverted_label_index_human: 1
+    min_torch_version: "2.6.0"
+  paraphrasers:
+    qwen25:
+      hf_repo: "Qwen/Qwen2.5-7B-Instruct"
+      role: "calib_and_para_aug"
+      max_model_len: 4096
+      max_input_tokens: 1500
+    olmo2:
+      hf_repo: "allenai/OLMo-2-1124-7B-Instruct"
+      role: "ood_eval"
+      max_model_len: 4096
+      max_input_tokens: 1500
+    mistral:
+      hf_repo: "mistralai/Mistral-7B-Instruct-v0.3"
+      fallback_hf_repo: "ibm-granite/granite-3.1-8b-instruct"
+      role: "ood_eval"
+      max_model_len: 4096
+      max_input_tokens: 1500
+  h4_micro_paraphraser:
+    hf_repo: "Qwen/Qwen3-4B"
+    num_samples_m: 4
+    max_model_len: 4096
+    max_input_tokens: 1500
+    pilot_size: 1000
+    pilot_esl_count: 500
+    pilot_ai_count: 500
+    early_kill_auroc_threshold: 0.60
+  semantic_encoder:
+    hf_repo: "BAAI/bge-base-en-v1.5"
+    batch_size: 128
+
+compute:
+  planned_cu: 285.0
+  base_cu: 249.3
+  hard_cap_cu: 350.0
+  max_burst_minutes: 32
+  default_timeout_sec: 2100
+  live_rates_cu_per_hour:
+    H100: 18.0
+    A100: 7.2
+    L4: 1.71
+  pca_embedding_dim: 32
+
+statistics:
+  n_bins_ece: 15
+  target_fprs: [0.01, 0.05]
+  primary_fpr: 0.01
+  conformal_alpha_coverage: 0.10
+  conformal_alpha_esl_fpr: 0.01
+  holm_fwer_alpha: 0.05
+  mixed_contamination_rates: [1.0, 0.30, 0.10]
+  ss_wcp:
+    # P0-1 fix: cap K in {4, 6} and enforce min_human_stratum_size >= 250 on calib_conf
+    # so 1/(n_{k,human}+1) <= 0.004 << 0.01 (preventing tau = +inf Mondrian starvation).
+    k_candidates: [4, 6]
+    min_stratum_size: 250
+    min_human_stratum_size: 250
+    w_max: 10.0
+    cv_folds: 5
+    min_kish_neff_ratio: 0.15
+  isolated_colab_envs:
+    # P1-2 fix: isolate kev/detector training (torch>=2.6,<2.9) from vLLM (torch==2.14.0)
+    env_train: ["transformers>=5.17,<6", "peft>=0.21", "torchao>=0.18", "sentencepiece", "protobuf"]
+    env_vllm: ["vllm", "sentence-transformers"]
+  late_2026_prior_art_anchors:
+    - "arXiv:2611.10901"
+    - "arXiv:2610.00883"
+    - "arXiv:2610.34329"
+  gates:
+    p2_f1_clean_ece_max: 0.05
+    p2_f2_kev_clean_auroc_min: 0.92
+    p2_f2_kev_clean_ece_max: 0.05
+    p2_f2_kev_ood_tpr_gap_max: 0.05
+    p2_f3_dqats_rel_gain_vs_tscale_min: 0.30
+    p2_f3_dqats_rel_gain_vs_static_qats_min: 0.10
+    p2_f3_clean_ece_drift_max: 0.015
+    p2_f4_esl_gap_rel_cut_min: 0.50
+    p2_f4_worst_esl_fpr_max: 0.025
+    p2_f4_clean_tpr_loss_max: 0.10
+    p2_f4_neg_ctrl_abstain_max: 0.12
+    p2_f4_neg_ctrl_fpr_max: 0.015
+    p2_f5_cov_min: 0.87
+    p2_f5_cov_max: 0.95
+    p2_f5_aurc_rel_cut_vs_mahal_min: 0.15
+    p2_f6_pilot_auroc_min: 0.60
+    p2_f6_esl_fpr_rel_cut_min: 0.35
+    p2_f6_k2_ece_rel_cut_min: 0.25
